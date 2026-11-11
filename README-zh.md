@@ -10,6 +10,7 @@
 - **已内置 Python 3.12、numpy 和 Pillow**。无需安装 Python，也无需配置 PATH。
 - BepInEx 6 IL2CPP（由安装器安装）
 - 无需管理员权限。
+- 也可在 Linux 上通过 Steam Proton 使用（见 `docs/PROTON.md`，英文/法文）。VRoid 与 BepInEx 运行在 Proton 前缀内，MCP 服务器原生运行于 Linux。
 
 ## 安装
 

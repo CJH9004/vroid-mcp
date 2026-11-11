@@ -1,5 +1,8 @@
 """Construit la release : dist/VRoidMcp-Setup-v<version>.exe (installeur NSIS) et dist/VRoidMcp-v<version>.zip.
 
+Avec --linux, construit aussi dist/VRoidMcp-Linux-v<version>.tar.gz (installeur Proton,
+sans Python Windows embarqué). Avec --linux-only, ne construit que cette archive Linux.
+
     python installer/build_release.py <version> <chemin de VRoidMcpBridge.dll compilé> [--no-setup]
 
 L'installeur NSIS (installer/nsis/VRoidMcp.nsi) embarque le contenu du zip et exécute install.ps1
@@ -218,6 +221,49 @@ def makensis():
     return exe
 
 
+def build_linux(version, dll):
+    """Archive Linux/Proton : serveur + plugin + installeur, sans Python embarqué."""
+    import tarfile
+
+    out = os.path.join(ROOT, "dist", f"VRoidMcp-Linux-v{version}.tar.gz")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    base = f"VRoidMcp-Linux-v{version}"
+
+    def add_tree(tf, src, arc):
+        for dirpath, dirnames, files in os.walk(src):
+            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+            for name in files:
+                if name.endswith((".pyc", ".tmp", ".lock")):
+                    continue
+                path = os.path.join(dirpath, name)
+                rel = os.path.relpath(path, src)
+                tf.add(path, arcname=os.path.join(base, arc, rel))
+
+    with tarfile.open(out, "w:gz") as tf:
+        for name, arc in (("install-linux.sh", "install-linux.sh"),
+                          ("install_linux.py", "install_linux.py"),
+                          ("register_mcp.py", "register_mcp.py"),
+                          ("register_dsh.py", "register_dsh.py")):
+            src = os.path.join(ROOT, "installer", name) if name in (
+                "install-linux.sh", "install_linux.py") else os.path.join(ROOT, "installer", name)
+            tf.add(src, arcname=os.path.join(base, arc))
+        tf.add(dll, arcname=os.path.join(base, "plugin", "VRoidMcpBridge.dll"))
+        for directory in ("mcp_server", "tools", "docs", "config", "agent"):
+            add_tree(tf, os.path.join(ROOT, directory), directory)
+        for name in ("README.md", "README-fr.md", "README-ja.md", "README-zh.md",
+                     "LICENSE", "THIRD_PARTY_NOTICES.md"):
+            tf.add(os.path.join(ROOT, name), arcname=os.path.join(base, name))
+    with tarfile.open(out) as tf:
+        names = tf.getnames()
+        assert any(n.endswith("/mcp_server/proton_paths.py") for n in names), "proton_paths absent"
+        assert any(n.endswith("/install-linux.sh") for n in names), "installateur Linux absent"
+        assert any(n.endswith("/plugin/VRoidMcpBridge.dll") for n in names), "plugin absent"
+        assert not any("/preset_cache/" in n for n in names), "cache dans l'archive Linux"
+        assert not any(n.endswith("python.exe") for n in names), "Python Windows dans l'archive Linux"
+    print(out, len(names), "fichiers", os.path.getsize(out) // 1024, "Ko")
+    return out
+
+
 def build_setup(version, zip_path):
     """Extrait le zip dans out/nsis_payload puis compile installer/nsis/VRoidMcp.nsi."""
     payload_root = os.path.join(ROOT, "out", "nsis_payload")
@@ -244,6 +290,11 @@ def build_setup(version, zip_path):
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    linux_only = "--linux-only" in sys.argv
+    if linux_only or "--linux" in sys.argv:
+        build_linux(args[0], args[1])
+    if linux_only:
+        raise SystemExit(0)
     zip_path = main(args[0], args[1])
     if "--no-setup" not in sys.argv:
         build_setup(args[0], zip_path)

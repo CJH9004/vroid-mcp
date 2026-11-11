@@ -63,8 +63,8 @@ def yaml_str(value):
     return '"' + str(value).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def render(python, server):
-    return "\n".join([
+def render(python, server, env=None):
+    lines = [
         BEGIN,
         "- insert:",
         "    - id: mcp-vroid",
@@ -79,10 +79,17 @@ def render(python, server):
         '          - "-E"',
         '          - "-s"',
         "          - " + yaml_str(server),
+    ]
+    if env:
+        lines.append("        env:")
+        for key in sorted(env):
+            lines.append("          " + yaml_str(key) + ": " + yaml_str(env[key]))
+    lines += [
         f"        toolCallTimeoutMs: {TOOL_TIMEOUT_MS}",
         "        failOnStartupError: false",
         END,
-    ])
+    ]
+    return "\n".join(lines)
 
 
 def strip_block(text):
@@ -104,7 +111,7 @@ def strip_block(text):
     return "\n".join(out)
 
 
-def update(profile, python, server, remove):
+def update(profile, python, server, remove, env=None):
     path = patch_path(profile)
     exists = os.path.exists(path)
     if not exists and remove:
@@ -116,7 +123,7 @@ def update(profile, python, server, remove):
 
     new = strip_block(text)
     if not remove:
-        block = render(python, server)
+        block = render(python, server, env)
         base = new if new.strip() else HEADER.rstrip("\n")
         new = base + "\n\n" + block + "\n"
     else:
@@ -153,6 +160,8 @@ def main():
     ap.add_argument("server")
     ap.add_argument("--profile", help="un seul profil (défaut : tous)")
     ap.add_argument("--remove", action="store_true")
+    ap.add_argument("--env", action="append", default=[], metavar="KEY=VALUE",
+                    help="variable transmise au serveur MCP (répétable)")
     args = ap.parse_args()
 
     if args.profile:
@@ -166,10 +175,16 @@ def main():
             print(f"  {profiles_dir()} : aucun profil (DeepSeek Harness n'est pas installé)")
             return 2
 
+    env = {}
+    for item in args.env:
+        if "=" not in item:
+            ap.error(f"--env attend KEY=VALUE, reçu : {item}")
+        key, value = item.split("=", 1)
+        env[key.strip()] = value
     rc = 0
     for profile in profiles:
         try:
-            if update(profile, args.python, args.server, args.remove):
+            if update(profile, args.python, args.server, args.remove, env):
                 rc = 1
         except OSError as e:
             print(f"  {patch_path(profile)} : erreur {e}")

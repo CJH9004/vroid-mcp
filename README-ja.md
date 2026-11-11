@@ -10,6 +10,7 @@ VRoid Studio で開いているモデルを AI（Claude Code、Claude Desktop、
 - **Python 3.12、numpy、Pillow を同梱**。Python のインストールも PATH の設定も不要です。
 - BepInEx 6 IL2CPP（インストーラーが導入）
 - 管理者権限は不要です。
+- Linux では Steam Proton でも動作します（`docs/PROTON.md`、英語/フランス語）。VRoid と BepInEx は Proton のプレフィックス内、MCP サーバーは Linux ネイティブで動きます。
 
 ## インストール
 

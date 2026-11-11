@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français** | [日本語](README-ja.md) | [简体中文](README-zh.md)
 
-Permet à une IA (Claude Code, Claude Desktop…) de lire et modifier le modèle ouvert dans VRoid Studio.
+Permet à une IA (Claude Code, Claude Desktop…) de lire et modifier le modèle ouvert dans VRoid Studio, sous Windows ou sous Linux avec Steam Proton.
 
 ```
 IA ──MCP (stdio)──> mcp_server/vroid_mcp.py ──HTTP 127.0.0.1:7811──> plugin BepInEx (dans VRoid) ──> VRoidCore.Editing.Context
@@ -58,7 +58,8 @@ L'installeur :
 
 Le serveur MCP est le transport : l'utilisateur, lui, « connecte son assistant » à VRoid.
 
-Prérequis : Windows 10/11. Rien d'autre à installer.
+Prérequis : Windows 10/11, ou Linux avec Steam Proton (section suivante). Rien d'autre à installer.
+
 Mise à jour : lancer l'installeur d'une version plus récente. Désinstallation : *Paramètres → Applications → VRoid MCP Bridge*
 (BepInEx et le cache des presets sont conservés sauf si vous les cochez). En cas d'échec, le journal complet est dans
 `%TEMP%\VRoidMcp-install.log`.
@@ -67,6 +68,37 @@ Installation scriptée : `VRoidMcp-Setup-v<version>.exe /S [/GAMEDIR=<dossier de
 désinstallation : `Uninstall-VRoidMcp.exe /S [/REMOVEBEPINEX] [/REMOVECACHE]`. Le `.zip` de la release contient aussi
 `install.ps1` pour qui préfère PowerShell.
 Premier lancement après installation de BepInEx : une à deux minutes de plus (génération de l'interop).
+
+
+## Linux / Steam Proton
+
+VRoid Studio reste une application Windows, mais il tourne sous Steam Proton. Le
+pont MCP est compatible Linux : le serveur Python et l'assistant restent natifs,
+seuls VRoid et le plugin BepInEx tournent dans le préfixe Proton.
+
+```bash
+# archive Linux de la release
+tar xzf VRoidMcp-Linux-v<version>.tar.gz
+cd VRoidMcp-Linux-v<version>
+./install-linux.sh
+```
+
+Ajoutez ensuite l'option de lancement Steam (ou `./install-linux.sh --set-launch-options`,
+Steam fermé) :
+
+```text
+WINEDLLOVERRIDES="winhttp=n,b" %command%
+```
+
+L'installeur détecte VRoid et son préfixe dans les bibliothèques Steam, installe
+BepInEx 6 et le plugin, copie le serveur dans `~/.local/share/VRoidMcp`, prépare
+Python/numpy/Pillow, déclare Claude et DeepSeek Harness, et traduit automatiquement
+les chemins entre Linux et Wine (`Z:\` et `C:\`). Le premier lancement de VRoid
+après BepInEx peut prendre plusieurs minutes (interop).
+
+Détails, dépannage et limites : [`docs/PROTON.md`](docs/PROTON.md). Depuis le
+dépôt, utilisez `python3 installer/install_linux.py --build-plugin` (ou
+`--plugin` avec une DLL de release).
 
 ## Utiliser avec votre assistant
 
@@ -118,6 +150,7 @@ prompts et les ressources. Pour lui donner aussi le guide, importez `agent/skill
 | Skill pour les assistants | `agent/skills/vroid-studio/SKILL.md` → `~/.claude/skills` et `~/.dsh/skills` |
 | Référence agent | `docs/AGENT_REFERENCE_EN.md`, servie en ressources MCP `vroid://agent/...` |
 | Installeur | `installer/` (script NSIS, `build_release.py` et le ZIP portable) |
+| Installeur Linux / Steam Proton | `installer/install_linux.py` et `installer/install-linux.sh` (archive `VRoidMcp-Linux-v<version>.tar.gz`) |
 
 ## Recompiler le plugin
 

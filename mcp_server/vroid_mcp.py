@@ -16,6 +16,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import preset_cache  # noqa: E402
+import proton_paths  # noqa: E402
 import help_i18n  # noqa: E402
 import tool_i18n  # noqa: E402
 import prompts  # noqa: E402
@@ -134,6 +135,17 @@ def read_agent_resource(uri):
 
 
 def call_bridge(path, body=None, query=None, timeout=30):
+    """Appelle le plugin. En mode Proton, les chemins sont traduits dans les deux sens.
+
+    Le plugin tourne dans le préfixe Wine et ne connaît que les chemins Windows
+    (Z:\\... pour l'hôte, C:\\... pour le préfixe) ; le serveur MCP tourne sous
+    Linux. proton_paths fait la conversion aux frontières, sans toucher aux
+    chemins logiques (Face/Eyes/...).
+    """
+    paths = proton_paths.get()
+    if paths.enabled:
+        body = paths.translate_request(body)
+        query = paths.translate_request(query)
     url = BRIDGE + path
     if query:
         url += "?" + urllib.parse.urlencode(query)
@@ -142,11 +154,17 @@ def call_bridge(path, body=None, query=None, timeout=30):
                                  headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read().decode("utf-8"))
+            result = json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        return json.loads(e.read().decode("utf-8") or "{}") | {"http_status": e.code}
+        error = json.loads(e.read().decode("utf-8") or "{}") | {"http_status": e.code}
+        return paths.translate_response(error)
     except urllib.error.URLError as e:
-        raise RuntimeError(f"VRoid Studio unreachable at {BRIDGE}. Is the bridge plugin loaded? {e.reason}")
+        hint = ""
+        if paths.enabled:
+            hint = (f" (mode Proton : préfixe {paths.prefix}; vérifiez que VRoid est lancé "
+                    f"avec WINEDLLOVERRIDES=\"winhttp=n,b\" %command%)")
+        raise RuntimeError(f"VRoid Studio unreachable at {BRIDGE}. Is the bridge plugin loaded? {e.reason}{hint}")
+    return paths.translate_response(result)
 
 
 def _num(desc):
@@ -1591,7 +1609,10 @@ def run_tool(name, args):
         topic = args.get("topic") or "overview"
         return {"__text__": help_i18n.help_text(topic, lang, TOOLS), "topic": topic, "lang": lang}
     if name == "vroid_status":
-        return call_bridge("/status")
+        res = call_bridge("/status")
+        if isinstance(res, dict):
+            res["proton"] = proton_paths.get().describe()
+        return res
     if name == "vroid_create":
         return call_bridge("/create", body={"gender": args["gender"]}, timeout=180)
     if name == "vroid_open":

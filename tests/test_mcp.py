@@ -359,6 +359,16 @@ class DeepSeekHarnessRegistrationTests(unittest.TestCase):
         self.assertNotIn("mcp-vroid", self.read("web"))
         self.assertIn("- id: a", self.read("web"))
 
+    def test_env_is_written_for_proton(self):
+        self.reg.update("web", "py.exe", "srv.py", remove=False,
+                        env={"VROID_PROTON_PREFIX": "/home/x/pfx",
+                             "VROID_PRESET_CACHE": "/home/x/cache"})
+        text = self.read("web")
+        self.assertIn("VROID_PROTON_PREFIX", text)
+        self.assertIn("/home/x/pfx", text)
+        self.assertIn("VROID_PRESET_CACHE", text)
+        self.reg.update("web", "py.exe", "srv.py", remove=True)
+
 
 class PromptAndSkillTests(unittest.TestCase):
     """MCP prompts and the vroid-studio skill give clients a working context."""
