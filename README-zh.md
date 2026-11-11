@@ -36,6 +36,11 @@ VRoidMcp-Setup-v<version>.exe /S /GAMEDIR="<VRoid Studio 文件夹>" /NOCLAUDE /
 Uninstall-VRoidMcp.exe /S /REMOVEBEPINEX /REMOVECACHE
 ```
 
+## 0.15 新功能
+
+- **精细头发编辑**：读取和移动手绘笔刷发束的控制点，带偏移复制发束，为组或发束分配共享头发材质，并读取/设置头发骨骼组（骨骼数、弹簧根部比例、刚度、重力、碰撞体半径）。59 个工具。
+- `vroid_list_hair_groups` 现在为笔刷组返回 `strandIds`。
+
 ## 0.14 新功能
 
 - 服装和配饰的形状滑块（裙子收紧/放宽/缩短/加长、袖子、宽度、长度、兜帽等）现在可以读取和设置：用 `vroid_get_item_params` 的 `sliders`（0..100）读取，再把 `template:...` 键传给 `vroid_set_blendshape` 修改（可撤销）。
@@ -61,7 +66,7 @@ Uninstall-VRoidMcp.exe /S /REMOVEBEPINEX /REMOVECACHE
 安装后，启动 VRoid Studio，再重启 Claude Code / Claude Desktop / DeepSeek Harness，然后直接用中文提出请求，例如“检查 VRoid 是否响应”。
 助手会自动获得：服务器说明、`vroid-studio` 技能（`~/.claude/skills` 和 `~/.dsh/skills`）、MCP 资源 `vroid://agent/...`，以及提示词 `start`、`character`、`export_vrm`、`help`。
 
-## 主要功能（53 个工具）
+## 主要功能（59 个工具）
 
 - 分区/类别/参数的读取与编辑
 - 贴图与图层导出、重新导入、改色
@@ -72,7 +77,7 @@ Uninstall-VRoidMcp.exe /S /REMOVEBEPINEX /REMOVECACHE
 
 ## 文档
 
-- **面向代理的英文参考**: [AGENT_REFERENCE_EN.md](docs/AGENT_REFERENCE_EN.md) — 53 个工具、每个分区/类别的参数、身体尺寸和表情限制
+- **面向代理的英文参考**: [AGENT_REFERENCE_EN.md](docs/AGENT_REFERENCE_EN.md) — 59 个工具、每个分区/类别的参数、身体尺寸和表情限制
 - [MCP 参考](docs/REFERENCE.md)（法语）
 - [贴图编辑](docs/TEXTURES.md)（法语）
 - [网站](https://mcjo79.github.io/vroid-mcp/zh/)

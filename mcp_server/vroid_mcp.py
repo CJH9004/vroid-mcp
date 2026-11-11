@@ -62,7 +62,7 @@ AGENT_RESOURCE_GROUPS = (
      "Preset categories, replacement slots and whole-set behavior.",
      ("Preset categories and replacement slots",)),
     ("tools", "Agent Reference — All MCP tools",
-     "All 53 tools with descriptions, argument schemas and constraints.",
+     "All 59 tools with descriptions, argument schemas and constraints.",
      ("Complete MCP tool reference",)),
     ("workflows", "Agent Reference — Workflows and value rules",
      "Normalized 0..1 rules, paired sliders and agent workflows.",
@@ -497,6 +497,67 @@ TOOLS = [
         "inputSchema": {"type": "object", "properties": {
             "transferable": _str("id de l'élément"), "group": _str("id du groupe"),
             "dx": _num("décalage X"), "dy": _num("décalage Y"), "dz": _num("décalage Z")},
+            "required": ["transferable", "group"]},
+    },
+    {
+        "name": "vroid_get_hair_strand_points",
+        "description": "List the control points of one hand-drawn (brush) hair strand. Each point has index, "
+                       "point (x,y,z), normal (nx,ny,nz) and uv (u,v). Use vroid_list_hair_groups: brush groups "
+                       "return strandIds. Read-only.",
+        "inputSchema": {"type": "object", "properties": {
+            "transferable": _str("item id (vroid_list_hair_groups)"), "group": _str("brush group id"),
+            "strand": _str("strand id from strandIds")},
+            "required": ["transferable", "group", "strand"]},
+    },
+    {
+        "name": "vroid_move_hair_strand_point",
+        "description": "Move one control point of a hand-drawn hair strand in local space (x,y,z). Optional "
+                       "nx,ny,nz and u,v update the normal and UV; omitted values are kept. Undoable.",
+        "inputSchema": {"type": "object", "properties": {
+            "transferable": _str("item id"), "group": _str("brush group id"), "strand": _str("strand id"),
+            "index": _num("control point index (0-based)"),
+            "x": _num("local X"), "y": _num("local Y"), "z": _num("local Z"),
+            "nx": _num("normal X (optional)"), "ny": _num("normal Y (optional)"), "nz": _num("normal Z (optional)"),
+            "u": _num("UV u (optional)"), "v": _num("UV v (optional)")},
+            "required": ["transferable", "group", "strand", "index", "x", "y", "z"]},
+    },
+    {
+        "name": "vroid_duplicate_hair_strand",
+        "description": "Duplicate one hand-drawn hair strand inside its group to add layering, optionally "
+                       "offsetting the copy in metres (dx,dy,dz). Undoable.",
+        "inputSchema": {"type": "object", "properties": {
+            "transferable": _str("item id"), "group": _str("brush group id"), "strand": _str("source strand id"),
+            "dx": _num("offset X (optional)"), "dy": _num("offset Y (optional)"), "dz": _num("offset Z (optional)")},
+            "required": ["transferable", "group", "strand"]},
+    },
+    {
+        "name": "vroid_set_hair_material",
+        "description": "Assign a shared hair material to a brush hair group or to one strand. Get material ids "
+                       "from vroid_list_hair_materials. Undoable; read back in the result.",
+        "inputSchema": {"type": "object", "properties": {
+            "transferable": _str("item id"), "group": _str("brush group id"),
+            "strand": _str("strand id (optional; omit for the whole group)"),
+            "material": _str("shared hair material id")},
+            "required": ["transferable", "group", "material"]},
+    },
+    {
+        "name": "vroid_list_hair_bones",
+        "description": "List hair physics bone groups: transferable, group, name, bone count, spring root rate, "
+                       "stiffness, gravity and collider radius. Optional transferable filter.",
+        "inputSchema": {"type": "object", "properties": {
+            "transferable": _str("item id (optional)")}},
+    },
+    {
+        "name": "vroid_set_hair_bone",
+        "description": "Set parameters of a hair bone group (bone count 1..20, spring root rate, stiffness, "
+                       "gravity, collider radius 0..1). Omitted values are kept. Undoable.",
+        "inputSchema": {"type": "object", "properties": {
+            "transferable": _str("item id"), "group": _str("bone group id (vroid_list_hair_bones)"),
+            "bone_count": _num("bone count 1..20 (optional)"),
+            "spring_root_rate": _num("spring root rate 0..1 (optional)"),
+            "stiffness": _num("stiffness 0..1 (optional)"),
+            "gravity": _num("gravity 0..1 (optional)"),
+            "collider_radius": _num("collider radius 0..1 (optional)")},
             "required": ["transferable", "group"]},
     },
     {
@@ -1742,6 +1803,18 @@ def run_tool(name, args):
         return call_bridge("/scale_brush_hair", body=args, timeout=120)
     if name == "vroid_clone_brush_hair":
         return call_bridge("/clone_brush_hair", body=args, timeout=120)
+    if name == "vroid_get_hair_strand_points":
+        return call_bridge("/hair_points", body=args, timeout=60)
+    if name == "vroid_move_hair_strand_point":
+        return call_bridge("/hair_move_point", body=args, timeout=60)
+    if name == "vroid_duplicate_hair_strand":
+        return call_bridge("/hair_duplicate_strand", body=args, timeout=120)
+    if name == "vroid_set_hair_material":
+        return call_bridge("/hair_set_material", body=args, timeout=120)
+    if name == "vroid_list_hair_bones":
+        return call_bridge("/hair_bones", body=args, timeout=60)
+    if name == "vroid_set_hair_bone":
+        return call_bridge("/hair_set_bone", body=args, timeout=120)
     if name == "vroid_undo":
         return call_bridge("/undo", body={})
     if name == "vroid_redo":
@@ -1768,7 +1841,7 @@ def handle(msg):
         return {
             "protocolVersion": params.get("protocolVersion", PROTOCOL_VERSION),
             "capabilities": {"tools": {}, "prompts": {}, "resources": {}},
-            "serverInfo": {"name": "vroid-studio", "version": "0.14.0"},
+            "serverInfo": {"name": "vroid-studio", "version": "0.15.0"},
             "instructions": help_i18n.INITIALIZE_INSTRUCTIONS,
         }
     if method == "ping":

@@ -8,6 +8,15 @@ Lets an AI (Claude Code, Claude Desktop…) read and edit the model open in VRoi
 AI ──MCP (stdio)──> mcp_server/vroid_mcp.py ──HTTP 127.0.0.1:7811──> BepInEx plugin (inside VRoid) ──> VRoidCore.Editing.Context
 ```
 
+## What's new in 0.15
+
+- **Fine hair authoring**: read and move the control points of hand-drawn brush
+  strands, duplicate a strand with an offset, assign a shared hair material to a
+  group or strand, and read/set hair bone groups (bone count, spring root rate,
+  stiffness, gravity, collider radius). 59 tools.
+- `vroid_list_hair_groups` now returns `strandIds` for brush groups, used by the new
+  strand tools.
+
 ## What's new in 0.14
 
 - **Clothing and accessory shape sliders**: the *Customize > Parameters* sliders of presets (skirt
@@ -194,7 +203,7 @@ The reference and `docs/TEXTURES.md` are written in French. Documentation is als
 
 For an AI agent using the server through MCP (including DeepSeek Harness), see
 [`docs/AGENT_REFERENCE_EN.md`](docs/AGENT_REFERENCE_EN.md): the complete English
-agent reference covering all 53 tools and every section/category parameter, with
+agent reference covering all 59 tools and every section/category parameter, with
 physical parameters and facial-expression limits. It is generated from the live
 registry with `python tools/gen_agent_reference_en.py`. Harness receives the short
 contract through MCP `initialize`, all tool schemas through `tools/list`, and this
@@ -248,7 +257,7 @@ Per-item facts (thumbnail, description, tags, colors, mannequin/capture metadata
 
 ## Exposed tools
 
-53 `vroid_*` tools (help, batch, lifecycle, **VRM export**, framing, parameters, colors, layers, hair, presets,
+59 `vroid_*` tools (help, batch, lifecycle, **VRM export**, framing, parameters, colors, layers, hair, presets,
 body size, camera, screenshots…): full list and descriptions in `docs/REFERENCE.md`. The lifecycle tools are
 `vroid_create`, `vroid_open`, `vroid_save`, `vroid_main_menu` and `vroid_exit`; framing is configured by
 `vroid_framing_get/set/reset`; `vroid_status` also reports the current file and the dirty flag.

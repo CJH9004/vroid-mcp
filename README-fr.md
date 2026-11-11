@@ -8,6 +8,15 @@ Permet à une IA (Claude Code, Claude Desktop…) de lire et modifier le modèle
 IA ──MCP (stdio)──> mcp_server/vroid_mcp.py ──HTTP 127.0.0.1:7811──> plugin BepInEx (dans VRoid) ──> VRoidCore.Editing.Context
 ```
 
+## Nouveautés de la 0.15
+
+- **Ajustement fin des coiffures** : lecture et déplacement des points de contrôle des
+  mèches dessinées au pinceau, duplication d'une mèche avec décalage, affectation d'un
+  matériau partagé à un groupe ou à une mèche, et lecture/réglage des groupes d'os de
+  cheveux (nombre d'os, ressort, raideur, gravité, collider). 59 outils.
+- La liste `vroid_list_hair_groups` expose désormais les `strandIds` des groupes brush,
+  adresses des nouveaux outils de mèches.
+
 ## Nouveautés de la 0.14
 
 - **Curseurs de forme des vêtements et accessoires** : les curseurs *Personnaliser > Paramètres* des presets
@@ -198,7 +207,7 @@ La documentation est aussi disponible en japonais et en chinois simplifié (voir
 
 Pour un agent qui utilise le serveur via MCP (DeepSeek Harness inclus), voir
 [`docs/AGENT_REFERENCE_EN.md`](docs/AGENT_REFERENCE_EN.md) : la référence anglaise
-complète, avec les 53 outils et tous les paramètres par section/catégorie, les
+complète, avec les 59 outils et tous les paramètres par section/catégorie, les
 paramètres physiques et les limites des expressions faciales. Elle est générée
 depuis le registre vivant avec `python tools/gen_agent_reference_en.py`. Harness reçoit
 le contrat court via MCP `initialize`, les schémas des outils via `tools/list`, et cette
@@ -253,7 +262,7 @@ informations propres à un vêtement (vignette, description, tags, couleurs, mé
 
 ## Outils exposés
 
-53 outils `vroid_*` (aide, lot, cycle de vie, **export VRM**, cadrage, paramètres, couleurs, calques, cheveux,
+59 outils `vroid_*` (aide, lot, cycle de vie, **export VRM**, cadrage, paramètres, couleurs, calques, cheveux,
 presets, taille, caméra, captures...) : liste complète et description dans `docs/REFERENCE.md`. Les outils de
 cycle de vie sont `vroid_create`, `vroid_open`, `vroid_save`, `vroid_main_menu` et `vroid_exit` ; le cadrage se
 règle avec `vroid_framing_get/set/reset` ; `vroid_status` indique aussi le fichier courant et l'état modifié.

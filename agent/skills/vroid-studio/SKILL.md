@@ -65,7 +65,9 @@ Inspect, change one thing, look, continue:
   (`vroid_begin_clothing_edit` / `vroid_begin_hair_edit`), then `vroid_list_layers`,
   `vroid_recolor_layer`, or `vroid_export_layer` / `vroid_import_layer` to repaint a PNG.
 - **Hair shape**: `vroid_list_hair_groups`, `vroid_set_procedural_hair`, `vroid_scale_brush_hair`,
-  `vroid_clone_brush_hair`.
+  `vroid_clone_brush_hair`. For brush groups, `strandIds` addresses `vroid_get_hair_strand_points`,
+  `vroid_move_hair_strand_point`, `vroid_duplicate_hair_strand` and `vroid_set_hair_material`;
+  hair physics uses `vroid_list_hair_bones` / `vroid_set_hair_bone`.
 - **Expressions**: `vroid_face_preview filter=Fcl_` lists them; `vroid_face_preview name=... weight=80`
   previews one; reset with `name='' weight=0` before exporting or capturing a neutral face.
 - **Many steps or variants**: `vroid_batch` (up to 200 sequential operations, no rollback, at most

@@ -236,7 +236,7 @@ def _safe_extract(archive: Path, dest: Path) -> None:
 def download_bepinex(dest: Path) -> Path:
     info(f"Téléchargement de BepInEx {BIE_VERSION}...")
     tmp = dest / "bepinex.zip"
-    req = urllib.request.Request(BIE_URL, headers={"User-Agent": "VRoidMcp-Linux/0.14"})
+    req = urllib.request.Request(BIE_URL, headers={"User-Agent": "VRoidMcp-Linux/0.15"})
     try:
         with urllib.request.urlopen(req, timeout=120) as response, open(tmp, "wb") as fh:
             total = int(response.headers.get("Content-Length") or 0)

@@ -1,12 +1,12 @@
 # VRoid MCP Bridge — Agent Reference (English)
 
-Version 0.14.0 · generated from the live MCP tool registry and a model-open N00 session.
+Version 0.15.0 · generated from the live MCP tool registry and a model-open N00 session.
 
 Audience: an AI agent using the **`vroid`** MCP server through DeepSeek Harness (or any MCP client). It assumes no access to the VRoid Studio or VRoid MCP source code. The server, plugin, Python runtime and client integration are already installed.
 
 ## What is available
 
-- **53 MCP tools** named `vroid_*`; names, arguments and JSON schemas are available from the client's `tools/list`.
+- **59 MCP tools** named `vroid_*`; names, arguments and JSON schemas are available from the client's `tools/list`.
 - **One open model at a time**. Edits are real VRoid edits, undoable with Ctrl+Z / `vroid_undo`.
 - **`vroid_help`** works without VRoid and supports `en`, `fr`, `ja`, `zh-CN`; topics: `overview`, `tools`, `lifecycle`, `export`, `framing`, `thumbnails`, `colors`, `outfit`, `sessions`, `errors`, `languages`, `batch`.
 - **Preset cache tools** can search without VRoid; `vroid_preset_cache_*` does not require an open model.
@@ -366,8 +366,15 @@ The hairstyle section has two levels: preset sub-slots and procedural/brush grou
 | Procedural length / strand count | `vroid_set_procedural_hair(transferable=..., group=..., length=..., hair_count=...)` |
 | Lengthen/shorten drawn strands | `vroid_scale_brush_hair(transferable=..., group=..., factor=...)` |
 | Duplicate drawn strands | `vroid_clone_brush_hair(transferable=..., group=..., dx,dy,dz)` |
+| Read one strand's control points | `vroid_get_hair_strand_points(transferable=..., group=..., strand=...)` |
+| Move one control point | `vroid_move_hair_strand_point(..., index=..., x,y,z, nx,ny,nz?, u,v?)` |
+| Duplicate one strand | `vroid_duplicate_hair_strand(..., strand=..., dx,dy,dz?)` |
+| Assign a shared hair material | `vroid_set_hair_material(transferable=..., group=..., strand=..., material=...)` |
+| Hair bone groups / physics | `vroid_list_hair_bones`, `vroid_set_hair_bone(group=..., bone_count=..., stiffness=..., ...)` |
 | Hair material colors | `vroid_list_hair_materials`, `vroid_set_hair_color(material=..., key=..., r,g,b)` |
 | Make a preset texture editable | `vroid_begin_hair_edit(material=...)`, then `vroid_list_layers` / `vroid_recolor_layer` |
+
+Brush groups return `strandIds`; pass one as `strand`. Points are in the model's local space. Hair bone groups are listed per transferable and can be adjusted without opening VRoid's hair bone tab.
 
 Hair colors are not in `vroid_get_params`. Preset hair tint is often the `base:<id>` key; if the hairstyle paints its color into the texture, recolor the layer in `colorize` mode instead. `Hair/Ahoge`, `Hair/Front`, `Hair/Back`, `Hair/Sideburns`, `Hair/Tied` and `Hair/Hanege` are preset sub-slots, not numeric groups.
 
@@ -725,7 +732,7 @@ Use `vroid_list_presets(filter=...)` to search by category or resource path, `vr
 
 ## Complete MCP tool reference
 
-The server exposes **53 tools**. This is the authoritative list; the same descriptions and JSON schemas are available to the client through MCP `tools/list`.
+The server exposes **59 tools**. This is the authoritative list; the same descriptions and JSON schemas are available to the client through MCP `tools/list`.
 
 Tool names and arguments are always English. `vroid_help` is the only tool that works without VRoid; all others need VRoid Studio running with the bridge loaded.
 
@@ -1037,7 +1044,7 @@ Set a color of a hair material (components 0..1). Undoable. 'base:<id>' keys are
 
 ### `vroid_list_hair_groups`
 
-List hair groups: 'procedural' (adjustable length and strand count) or 'brush' (drawn strands: strand count, average length).
+List hair groups: 'procedural' (adjustable length and strand count) or 'brush' (drawn strands: count, average length, strandIds for the strand point/material tools).
 
 | Argument | Type | Required | Description | Constraints |
 |---|---|---|---|---|
@@ -1075,6 +1082,81 @@ Duplicate a group of brush strands and offset the copy (in meters, model space) 
 | `dx` | number | no | X offset |  |
 | `dy` | number | no | Y offset |  |
 | `dz` | number | no | Z offset |  |
+
+### `vroid_get_hair_strand_points`
+
+List the control points of one hand-drawn (brush) hair strand. Each point has index, point (x,y,z), normal (nx,ny,nz) and uv (u,v). Brush groups from vroid_list_hair_groups return strandIds. Read-only.
+
+| Argument | Type | Required | Description | Constraints |
+|---|---|---|---|---|
+| `transferable` | string | yes | item id (vroid_list_hair_groups) |  |
+| `group` | string | yes | brush group id |  |
+| `strand` | string | yes | strand id from strandIds |  |
+
+### `vroid_move_hair_strand_point`
+
+Move one control point of a hand-drawn hair strand in local space (x,y,z). Optional nx,ny,nz and u,v update the normal and UV; omitted values are kept. Undoable.
+
+| Argument | Type | Required | Description | Constraints |
+|---|---|---|---|---|
+| `transferable` | string | yes | item id |  |
+| `group` | string | yes | brush group id |  |
+| `strand` | string | yes | strand id |  |
+| `index` | number | yes | control point index (0-based) |  |
+| `x` | number | yes | local X |  |
+| `y` | number | yes | local Y |  |
+| `z` | number | yes | local Z |  |
+| `nx` | number | no | normal X (optional) |  |
+| `ny` | number | no | normal Y (optional) |  |
+| `nz` | number | no | normal Z (optional) |  |
+| `u` | number | no | UV u (optional) |  |
+| `v` | number | no | UV v (optional) |  |
+
+### `vroid_duplicate_hair_strand`
+
+Duplicate one hand-drawn hair strand inside its group to add layering, optionally offsetting the copy in metres (dx,dy,dz). Undoable.
+
+| Argument | Type | Required | Description | Constraints |
+|---|---|---|---|---|
+| `transferable` | string | yes | item id |  |
+| `group` | string | yes | brush group id |  |
+| `strand` | string | yes | source strand id |  |
+| `dx` | number | no | offset X (optional) |  |
+| `dy` | number | no | offset Y (optional) |  |
+| `dz` | number | no | offset Z (optional) |  |
+
+### `vroid_set_hair_material`
+
+Assign a shared hair material to a brush hair group or to one strand. Get material ids from vroid_list_hair_materials. Undoable; the material is read back in the result.
+
+| Argument | Type | Required | Description | Constraints |
+|---|---|---|---|---|
+| `transferable` | string | yes | item id |  |
+| `group` | string | yes | brush group id |  |
+| `strand` | string | no | strand id (optional; omit for the whole group) |  |
+| `material` | string | yes | shared hair material id |  |
+
+### `vroid_list_hair_bones`
+
+List hair physics bone groups: transferable, group, name, bone count, spring root rate, stiffness, gravity and collider radius. Optional transferable filter.
+
+| Argument | Type | Required | Description | Constraints |
+|---|---|---|---|---|
+| `transferable` | string | no | item id (optional) |  |
+
+### `vroid_set_hair_bone`
+
+Set parameters of a hair bone group (bone count 1..20, spring root rate, stiffness, gravity, collider radius 0..1). Omitted values are kept. Undoable.
+
+| Argument | Type | Required | Description | Constraints |
+|---|---|---|---|---|
+| `transferable` | string | yes | item id |  |
+| `group` | string | yes | bone group id (vroid_list_hair_bones) |  |
+| `bone_count` | number | no | bone count 1..20 (optional) |  |
+| `spring_root_rate` | number | no | spring root rate 0..1 (optional) |  |
+| `stiffness` | number | no | stiffness 0..1 (optional) |  |
+| `gravity` | number | no | gravity 0..1 (optional) |  |
+| `collider_radius` | number | no | collider radius 0..1 (optional) |  |
 
 ### `vroid_undo`
 
@@ -1366,4 +1448,4 @@ vroid_face_preview(name='', weight=0)      # reset
 python tools/gen_agent_reference_en.py
 ```
 
-_Generated 2026-10-30 from VRoid MCP Bridge 0.14.0._
+_Generated 2026-11-11 from VRoid MCP Bridge 0.15.0._

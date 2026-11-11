@@ -84,12 +84,25 @@ EN_TOOL_DESCRIPTIONS = {
                             "is optional in that case). For hair whose color is painted in the texture, recolor the "
                             "layers instead (mode colorize).",
     "vroid_list_hair_groups": "List hair groups: 'procedural' (adjustable length and strand count) or 'brush' (drawn "
-                              "strands: strand count, average length).",
+                              "strands: count, average length, strandIds for the strand point/material tools).",
     "vroid_set_procedural_hair": "Set the length and/or strand count of a procedural hair group. Undoable.",
     "vroid_scale_brush_hair": "Lengthen (factor > 1) or shorten (factor < 1) all strands of a brush hair group from "
                               "their root. Undoable (one step per point).",
     "vroid_clone_brush_hair": "Duplicate a group of brush strands and offset the copy (in meters, model space) to add "
                               "strands.",
+    "vroid_get_hair_strand_points": "List the control points of one hand-drawn (brush) hair strand. Each point has "
+                                    "index, point (x,y,z), normal (nx,ny,nz) and uv (u,v). Brush groups from "
+                                    "vroid_list_hair_groups return strandIds. Read-only.",
+    "vroid_move_hair_strand_point": "Move one control point of a hand-drawn hair strand in local space (x,y,z). "
+                                    "Optional nx,ny,nz and u,v update the normal and UV; omitted values are kept. Undoable.",
+    "vroid_duplicate_hair_strand": "Duplicate one hand-drawn hair strand inside its group to add layering, optionally "
+                                   "offsetting the copy in metres (dx,dy,dz). Undoable.",
+    "vroid_set_hair_material": "Assign a shared hair material to a brush hair group or to one strand. Get material ids "
+                               "from vroid_list_hair_materials. Undoable; the material is read back in the result.",
+    "vroid_list_hair_bones": "List hair physics bone groups: transferable, group, name, bone count, spring root rate, "
+                             "stiffness, gravity and collider radius. Optional transferable filter.",
+    "vroid_set_hair_bone": "Set parameters of a hair bone group (bone count 1..20, spring root rate, stiffness, "
+                           "gravity, collider radius 0..1). Omitted values are kept. Undoable.",
     "vroid_undo": "Undo the last change in VRoid Studio.",
     "vroid_redo": "Redo the last undone change.",
     "vroid_screenshot": "Capture a clean 3D preview of the avatar (no VRoid UI) and return the image. MSAA 4x and "

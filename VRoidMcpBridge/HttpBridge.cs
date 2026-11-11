@@ -99,6 +99,15 @@ public class HttpBridge
                         return def;
                     }
 
+                    float? O(string name)
+                    {
+                        var n = body?[name];
+                        if (n != null) return n.GetValue<float>();
+                        if (request.Query.TryGetValue(name, out var s))
+                            return float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+                        return null;
+                    }
+
                     bool? B(string name) => Q(name) is { } v
                         ? string.Equals(v, "true", StringComparison.OrdinalIgnoreCase) || v == "1"
                         : null;
@@ -134,6 +143,19 @@ public class HttpBridge
                         "/hair_materials" => await MainThread.Run(Hair.Materials),
                         "/set_hair_color" => await MainThread.Run(() => Hair.SetColor(Q("material"), Q("key"), F("r"), F("g"), F("b"), F("a", 1f))),
                         "/hair_groups" => await MainThread.Run(HairShape.Groups),
+                        "/hair_points" => await MainThread.Run(() => HairShape.Points(Q("transferable"), Q("group"), Q("strand"))),
+                        "/hair_move_point" => await MainThread.Run(() => HairShape.MovePoint(Q("transferable"), Q("group"), Q("strand"),
+                            (int)F("index"), F("x"), F("y"), F("z"),
+                            O("nx") ?? float.NaN, O("ny") ?? float.NaN, O("nz") ?? float.NaN,
+                            O("u") ?? float.NaN, O("v") ?? float.NaN)),
+                        "/hair_duplicate_strand" => await MainThread.Run(() => HairShape.DuplicateStrand(Q("transferable"), Q("group"), Q("strand"),
+                            F("dx", 0), F("dy", 0), F("dz", 0))),
+                        "/hair_set_material" => await MainThread.Run(() => HairShape.SetMaterial(Q("transferable"), Q("group"), Q("strand"), Q("material"))),
+                        "/hair_bones" => await MainThread.Run(() => HairShape.Bones(Q("transferable"))),
+                        "/hair_set_bone" => await MainThread.Run(() => HairShape.SetBone(Q("transferable"), Q("group"),
+                            (int)(I("bone_count") ?? -1), O("spring_root_rate") ?? float.NaN,
+                            O("stiffness") ?? float.NaN, O("gravity") ?? float.NaN,
+                            O("collider_radius") ?? float.NaN)),
                         "/set_procedural_hair" => await MainThread.Run(() => HairShape.SetProcedural(Q("transferable"), Q("group"),
                             F("length", -1f) is var l && l < 0 ? float.NaN : l, (int)F("hair_count", 0))),
                         "/scale_brush_hair" => await MainThread.Run(() => HairShape.ScaleBrush(Q("transferable"), Q("group"), F("factor"))),

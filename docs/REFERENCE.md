@@ -1,10 +1,10 @@
 # Référence du pont MCP VRoid
 
-Mise à jour manuelle du 2026-10-30 pour VRoidMcpBridge 0.14.0 (Unity 6000.0.62f1) ;
+Mise à jour manuelle du 2026-11-11 pour VRoidMcpBridge 0.15.0 (Unity 6000.0.62f1) ;
 à régénérer avec `tools/gen_reference.py` VRoid ouvert.
 
 Voir aussi `docs/TEXTURES.md` pour l'édition des textures et de leurs calques.
-La référence anglaise destinée aux agents (53 outils, toutes les sections/catégories, paramètres physiques et expressions) est [`docs/AGENT_REFERENCE_EN.md`](AGENT_REFERENCE_EN.md).
+La référence anglaise destinée aux agents (59 outils, toutes les sections/catégories, paramètres physiques et expressions) est [`docs/AGENT_REFERENCE_EN.md`](AGENT_REFERENCE_EN.md).
 
 ## Outils MCP
 
@@ -36,10 +36,16 @@ La référence anglaise destinée aux agents (53 outils, toutes les sections/cat
 | `vroid_import_layer` | Réimporte un PNG dans un calque (même taille que l'export) ou comme nouveau calque. Annulable. |
 | `vroid_list_hair_materials` | Liste les matériaux de cheveux (la couleur des cheveux ne passe pas par vroid_get_params) : id, nom, couleurs réglables (key + valeur) et textures avec leurs calques (transferable/image/node utilisables avec vroid_recolor_layer). |
 | `vroid_set_hair_color` | Règle une couleur d'un matériau de cheveux (composantes 0..1). Annulable. Les clés 'base:<id>' sont la teinte des cheveux d'un preset (couleur de superposition) : c'est elle qu'il faut changer pour recolorer une coiffure preset (material facultatif dans ce cas). Pour des cheveux dont la couleur est peinte dans la texture, recolorer plutôt les calques (mode colorize). |
-| `vroid_list_hair_groups` | Liste les groupes de cheveux : 'procedural' (longueur, nombre de mèches réglables) ou 'brush' (mèches dessinées : nombre de mèches, longueur moyenne). |
+| `vroid_list_hair_groups` | Liste les groupes de cheveux : 'procedural' (longueur, nombre de mèches réglables) ou 'brush' (mèches dessinées : nombre, longueur moyenne, `strandIds` pour les outils de mèches). |
 | `vroid_set_procedural_hair` | Règle la longueur et/ou le nombre de mèches d'un groupe de cheveux procédural. Annulable. |
 | `vroid_scale_brush_hair` | Allonge (factor > 1) ou raccourcit (factor < 1) toutes les mèches d'un groupe dessiné au pinceau, à partir de leur racine. Annulable (une étape par point). |
 | `vroid_clone_brush_hair` | Duplique un groupe de mèches dessinées et décale la copie (en mètres, repère du modèle) pour ajouter des mèches. |
+| `vroid_get_hair_strand_points` | Liste les points de contrôle (point, normale, UV) d'une mèche dessinée. Les `strandIds` viennent de `vroid_list_hair_groups`. |
+| `vroid_move_hair_strand_point` | Déplace un point de contrôle d'une mèche pinceau (x,y,z ; normale et UV facultatifs). Annulable. |
+| `vroid_duplicate_hair_strand` | Duplique une mèche pinceau dans son groupe, avec décalage facultatif. Annulable. |
+| `vroid_set_hair_material` | Assigne un matériau de cheveux partagé à un groupe brush ou à une mèche. Annulable. |
+| `vroid_list_hair_bones` | Liste les groupes d'os de cheveux : nombre d'os, ressort, raideur, gravité, collider. |
+| `vroid_set_hair_bone` | Règle les paramètres d'un groupe d'os de cheveux. Annulable. |
 | `vroid_undo` | Annule la dernière modification dans VRoid Studio. |
 | `vroid_redo` | Rétablit la dernière modification annulée. |
 | `vroid_screenshot` | Capture un preview 3D propre (sans panneaux UI) et renvoie l'image. MSAA 4x et SSAA 2x par défaut ; `width`/`height` règlent la taille, `msaa`/`ssaa` la qualité, `clean=false` capture la fenêtre entière. |

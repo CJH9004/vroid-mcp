@@ -26,7 +26,7 @@ class ToolMetadataTests(unittest.TestCase):
     def test_unique_tool_names(self):
         names = [t["name"] for t in vroid_mcp.TOOLS]
         self.assertEqual(len(names), len(set(names)))
-        self.assertEqual(len(names), 53)
+        self.assertEqual(len(names), 59)
 
     def test_all_tools_have_english_descriptions(self):
         self.assertEqual(vroid_mcp._MISSING_EN, [])
@@ -36,6 +36,18 @@ class ToolMetadataTests(unittest.TestCase):
             for prop in (tool.get("inputSchema", {}).get("properties") or {}).values():
                 desc = prop.get("description", "") or ""
                 self.assertIsNone(FRENCH_ACCENTS.search(desc), tool["name"])
+
+    def test_hair_authoring_tools_are_exposed(self):
+        names = {t["name"] for t in vroid_mcp.TOOLS}
+        for name in ("vroid_get_hair_strand_points", "vroid_move_hair_strand_point",
+                     "vroid_duplicate_hair_strand", "vroid_set_hair_material",
+                     "vroid_list_hair_bones", "vroid_set_hair_bone"):
+            self.assertIn(name, names)
+        move = next(t for t in vroid_mcp.TOOLS if t["name"] == "vroid_move_hair_strand_point")
+        self.assertEqual(move["inputSchema"]["required"],
+                         ["transferable", "group", "strand", "index", "x", "y", "z"])
+        bone = next(t for t in vroid_mcp.TOOLS if t["name"] == "vroid_set_hair_bone")
+        self.assertEqual(bone["inputSchema"]["required"], ["transferable", "group"])
 
     def test_help_index_lists_every_tool(self):
         text = help_i18n.help_text("tools", "en", vroid_mcp.TOOLS)
