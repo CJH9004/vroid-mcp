@@ -135,7 +135,9 @@ EN_TOOL_DESCRIPTIONS = {
                           "pixels), 0 everywhere else, islands included — NOT an island mask. For masking/inpainting "
                           "use mask_body_2048.png / mask_face_1024.png (rendered by tools/uv_from_vrm.py from the "
                           "live mesh UVs: /mesh_uv then --mesh-uv). The guide is a reference to check a mask "
-                          "(share of its lines the mask contains).",
+                          "and no proof of exhaustiveness: its lines follow the template and do not coincide "
+                          "exactly with the model's islands (measured 78.9% body / 59.1% face at 4 px on "
+                          "scifi-agent_v006).",
     "vroid_measure": "Measure the current model height in cm (same as VRoid's size label) and its bounds.",
     "vroid_set_body_size": "Set the height (cm) directly through the gender silhouette slider (FigureHeight/"
                            "FigureSlender, proportions preserved), and optionally weight (kg), converted to waist width "

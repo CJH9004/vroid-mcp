@@ -647,7 +647,9 @@ TOOLS = [
                        "(≈25 % des pixels), 0 partout ailleurs, îlots compris — ce n'est PAS un masque d'îlots. "
                        "Pour masquer/inpainter, prendre mask_body_2048.png / mask_face_1024.png (rendus par "
                        "tools/uv_from_vrm.py depuis les UV du maillage vivant : /mesh_uv puis --mesh-uv). "
-                       "Le guide sert de repère pour vérifier un masque (part des traits qu'il contient).",
+                       "Le guide sert de repère pour vérifier un masque, pas de preuve d'exhaustivité : ses traits "
+                       "suivent le gabarit et ne coïncident pas exactement avec les îlots du modèle "
+                       "(mesuré 78,9 % body / 59,1 % face à 4 px sur scifi-agent_v006).",
         "inputSchema": {"type": "object", "properties": {
             "group": _str("id du groupe (BodySkin, FaceSkin…)"),
             "path": _str("dossier de sortie (défaut %TEMP%/vroid_uv_guide)"),
