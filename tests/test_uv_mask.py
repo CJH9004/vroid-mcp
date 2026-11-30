@@ -7,7 +7,9 @@ Everything here is synthetic: no assets/, no outputs/, no bridge, no VRoid Studi
 The three tools are imported by path, which also proves they stay silent at import
 (no argparse, no main()).
 """
+import contextlib
 import importlib.util
+import io
 import os
 import sys
 import tempfile
@@ -197,6 +199,50 @@ class ProbeCoverageTests(unittest.TestCase):
     def test_empty_skin_does_not_divide_by_zero(self):
         ratio, outside, skin_px, mask_px = self.mod.coverage(blank(4), self.skin.copy())
         self.assertEqual((ratio, outside, skin_px, mask_px), (0.0, 4, 0, 4))
+
+
+class MissingInputPathTests(unittest.TestCase):
+    """Chemin absent : code 3 et une ligne lisible, sans traceback ni dossier cree."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+
+    def run_main(self, tool, argv):
+        """(code de sortie, stderr) ; `main` rend le code ou leve SystemExit(code)."""
+        mod = load_tool(tool)
+        err = io.StringIO()
+        code = 0
+        with contextlib.redirect_stderr(err):
+            try:
+                code = mod.main(argv)
+            except SystemExit as exc:
+                code = exc.code
+        return code, err.getvalue()
+
+    def test_uv_from_vrm_missing_guide_exits_3(self):
+        out = os.path.join(self.tmp, "out")
+        code, err = self.run_main("uv_from_vrm", ["--guide", os.path.join(self.tmp, "*.png"),
+                                                 "--out", out])
+        self.assertEqual(code, 3)
+        self.assertEqual(len(err.strip().splitlines()), 1)
+        self.assertNotIn("Traceback", err)
+        self.assertFalse(os.path.exists(out))
+
+    def test_uv_from_vrm_missing_vrm_exits_3(self):
+        code, err = self.run_main("uv_from_vrm", ["--vrm", os.path.join(self.tmp, "nope.vrm"),
+                                                 "--out", os.path.join(self.tmp, "out")])
+        self.assertEqual(code, 3)
+        self.assertNotIn("Traceback", err)
+
+    def test_probe_missing_mask_returns_3_without_creating_out(self):
+        out = os.path.join(self.tmp, "probe")
+        code, err = self.run_main("probe_uv_mask", ["--mask", os.path.join(self.tmp, "nope.png"),
+                                                   "--out", out])
+        self.assertEqual(code, 3)
+        self.assertEqual(len(err.strip().splitlines()), 1)
+        self.assertFalse(os.path.exists(out))
 
 
 if __name__ == "__main__":

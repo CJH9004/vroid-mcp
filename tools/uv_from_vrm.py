@@ -41,6 +41,16 @@ SKIN_MATERIALS = {
     "Face_00_SKIN": ("face", 1024),
 }
 
+# Code de sortie « entree utilisateur / environnement » : chemin absent, glob sans resultat.
+EXIT_INPUT = 3
+
+
+def fail(message):
+    """Erreur utilisateur : une ligne sur stderr, code EXIT_INPUT, pas de traceback."""
+    print(f"ERREUR: {message}", file=sys.stderr)
+    sys.exit(EXIT_INPUT)
+
+
 COMPONENTS = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16,
               5125: np.uint32, 5126: np.float32}
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
@@ -191,6 +201,14 @@ def main(argv=None):
     ap.add_argument("--out", default="outputs/vroid/mcp-patch/uv")
     args = ap.parse_args(argv)
 
+    if args.mesh_uv and not os.path.isdir(args.mesh_uv):
+        fail(f"--mesh-uv {args.mesh_uv} n'est pas un dossier (il doit contenir uv_*.uv.f32)")
+    if args.vrm and not os.path.isfile(args.vrm):
+        fail(f"--vrm {args.vrm} introuvable")
+    guide_paths = sorted(glob.glob(args.guide)) if args.guide else []
+    if args.guide and not guide_paths:
+        fail(f"--guide {args.guide} ne correspond a aucun PNG (glob accepte)")
+
     os.makedirs(args.out, exist_ok=True)
     produced, wireframe = {}, {}
 
@@ -202,8 +220,8 @@ def main(argv=None):
         for name, (mask, size) in sorted(masks_from_vrm(args.vrm).items()):
             produced[name] = (mask, size)
             print(f"vrm {name}: {size}x{size}, {np.count_nonzero(mask)} px ({100.0 * mask.mean():.1f} %)")
-    if args.guide:
-        for path in sorted(glob.glob(args.guide)):
+    if guide_paths:
+        for path in guide_paths:
             alpha = np.array(Image.open(path).convert("RGBA"))[..., 3] > 0
             if alpha.shape[0] != args.size:
                 print(f"  guide {os.path.basename(path)}: {alpha.shape[1]} px ignored (expected {args.size})")

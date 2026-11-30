@@ -148,7 +148,6 @@ def main(argv=None):
     _utf8(sys.stderr)
 
     out = os.path.abspath(args.out)
-    os.makedirs(out, exist_ok=True)
     if not os.path.isfile(args.mask):
         print(f"ERREUR: {args.mask} introuvable (--mask attend un PNG alpha 255 = a repeindre)",
               file=sys.stderr)
@@ -171,6 +170,7 @@ def main(argv=None):
     require_patch_bridge(args.url)
 
     transferable, image = resolve_skin(args.url, args.group)
+    os.makedirs(out, exist_ok=True)     # ecrit seulement apres les controles : pas de dossier vide sur erreur
     magenta(np.ones_like(mask), f"{out}/probe_whole_magenta.png")
     magenta(mask, f"{out}/probe_mask_magenta.png")
 

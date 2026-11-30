@@ -3,7 +3,7 @@
 #
 #   bash installer/install-patched-bridge.sh                 # 编译 + 备份 + 覆盖插件 + 覆盖 mcp_server
 #   bash installer/install-patched-bridge.sh --dry-run       # 只打印将做什么，不动磁盘
-#   bash installer/install-patched-bridge.sh --game-dir "D:/app/steam/steamapps/common/VRoid Studio"
+#   bash installer/install-patched-bridge.sh --game-dir "<你的 VRoid Studio 目录>"
 #   bash installer/install-patched-bridge.sh --no-python     # 只装插件，不动 %LOCALAPPDATA%\VRoidMcp
 #
 # 为什么需要它：上游 release（0.15.x 之前）没有 /mesh_uv、/uv_guide、/begin_skin_edit 的 image=，
@@ -101,7 +101,6 @@ fi
 if [ -z "$GAME" ]; then
   for guess in "/c/Program Files (x86)/Steam/steamapps/common/VRoid Studio" \
                "/d/Steam/steamapps/common/VRoid Studio" \
-               "/d/app/steam/steamapps/common/VRoid Studio" \
                "/e/Steam/steamapps/common/VRoid Studio"; do
     if has_game "$guess"; then GAME="$guess"; say "从默认路径：$GAME"; break; fi
   done
