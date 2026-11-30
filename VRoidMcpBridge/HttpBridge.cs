@@ -223,7 +223,18 @@ public class HttpBridge
                     Plugin.Logger.LogWarning($"{request.Path}: {e}");
                 }
 
-                var bytes = JsonSerializer.SerializeToUtf8Bytes(result, Json);
+                // La serialisation est hors du try/catch de la route : un NaN/Infinity renvoye par
+                // il2cpp la faisait echouer et le client recevait « Empty reply from server » (voir
+                // /mesh_scan). On renvoie alors l'erreur en JSON plutot que de fermer la connexion.
+                byte[] bytes;
+                try { bytes = JsonSerializer.SerializeToUtf8Bytes(result, Json); }
+                catch (Exception e)
+                {
+                    code = 500;
+                    Plugin.Logger.LogWarning($"{request.Path}: serialisation: {e}");
+                    bytes = JsonSerializer.SerializeToUtf8Bytes(
+                        new { error = "serialization", message = e.Message }, Json);
+                }
                 await WriteResponse(stream, code, bytes);
             }
             catch (Exception e)
