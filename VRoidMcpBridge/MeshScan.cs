@@ -49,8 +49,13 @@ public static class MeshScan
         try
         {
             var v = m.GetVector("_MainTex_ST");
+            // Les Vector2/Vector4 d'il2cpp exposent des proprietes (normalized, magnitude...) qui bouclent
+            // a l'infini : on ne renvoie que des flottants, sinon la serialisation depasse la profondeur 64.
+            var scale = m.GetTextureScale("_MainTex");
+            var offset = m.GetTextureOffset("_MainTex");
             st = new { mainTexST = new { x = v.x, y = v.y, z = v.z, w = v.w },
-                       texScale = m.GetTextureScale("_MainTex"), texOffset = m.GetTextureOffset("_MainTex") };
+                       texScale = new { x = scale.x, y = scale.y },
+                       texOffset = new { x = offset.x, y = offset.y } };
         }
         catch (Exception e) { st = new { error = $"{e.GetType().Name}: {e.Message}" }; }
         return new { m.name, shader = m.shader != null ? m.shader.name : null, textures = props, mainTexST = st };
