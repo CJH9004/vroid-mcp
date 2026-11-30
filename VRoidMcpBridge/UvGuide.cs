@@ -29,7 +29,7 @@ public static class UvGuide
     }
 
     /// <summary>Transferable du groupe qui porte une image (le premier par défaut).</summary>
-    static string TransferableOf(Context c, string groupId, string wanted)
+    internal static string TransferableOf(Context c, string groupId, string wanted)
     {
         foreach (var kv in c.GetActiveLeafTransferables())
         {
@@ -42,7 +42,7 @@ public static class UvGuide
     }
 
     /// <summary>ImageId d'un élément Image du groupe (« Level1BodySkin_MainImage » → imageId).</summary>
-    static string ImageIdOf(TransferableGroup g, string elementKey)
+    internal static string ImageIdOf(TransferableGroup g, string elementKey)
     {
         var ee = g.EditableElements;
         string first = null, match = null;
@@ -214,7 +214,7 @@ public static class UvGuide
     /// TexturePath(s) qui référencent une image. L'IEnumerable IL2CPP n'est pas foreach-able :
     /// on passe par le List concret, sinon par MoveNext natif.
     /// </summary>
-    static List<TexturePath> PathsOf(Transferable transferable, string imageId)
+    internal static List<TexturePath> PathsOf(Transferable transferable, string imageId)
     {
         var result = new List<TexturePath>();
         var src = transferable.GetTexturePathsReferringImage(imageId);
@@ -288,6 +288,10 @@ public static class UvGuide
         }
         return null;
     }
+
+    /// <summary>resourceName du descripteur « .texture » a partir de ses octets (protobuf).</summary>
+    internal static string ResourceNameOfBytes(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<byte> bytes)
+        => ResourceNameOf(ToBytes(bytes));
 
     static bool Printable(byte[] b)
     {
