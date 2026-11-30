@@ -278,6 +278,23 @@ EN_ARG_DESCRIPTIONS = {
     "output width in pixels (0 = camera viewport)": "output width in pixels (0 = camera viewport)",
     "output height in pixels (0 = camera viewport)": "output height in pixels (0 = camera viewport)",
     "true = 3D preview only (default), false = full window": "true = 3D preview only (default), false = full window",
+    # vroid_begin_skin_edit / vroid_get_uv_guide (patch/skin-edit args)
+    "id du groupe (BodySkin, FaceSkin…)": "group id (BodySkin, FaceSkin...)",
+    "skin = trois couleurs + drapeau (défaut) ; texture = texture simple ; "
+    "iris = Left/RightOverlayColor + drapeau ; colorable = OverlayColor + drapeau":
+        "skin = three colours + flag (default); texture = plain texture; "
+        "iris = Left/RightOverlayColor + flag; colorable = OverlayColor + flag",
+    "cuire les couleurs dans l'image (défaut true)": "bake the colours into the image (default true)",
+    "nom du calque créé (défaut Skin/Iris/Overlay/Layer selon kind)":
+        "name of the created layer (default Skin/Iris/Overlay/Layer depending on kind)",
+    "clé d'élément Image à rendre éditable, à prendre dans vroid_list_image_sources "
+    "(défaut : premier Image du groupe)":
+        "Image element key to make editable, taken from vroid_list_image_sources "
+        "(default: the group's first Image)",
+    "dossier de sortie (défaut %TEMP%/vroid_uv_guide)": "output folder (default %TEMP%/vroid_uv_guide)",
+    "imageId précis (facultatif, voir vroid_list_image_sources)":
+        "exact imageId (optional, see vroid_list_image_sources)",
+    "clé d'élément Image (défaut MainImage)": "Image element key (default MainImage)",
 }
 
 

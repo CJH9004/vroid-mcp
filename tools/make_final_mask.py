@@ -35,6 +35,8 @@ usage :
   python tools/make_final_mask.py --mask outputs/vroid/mcp-patch/uv/mask_body_2048.png \\
       --guide "outputs/vroid/mcp-patch/uv/guide_body/*.high.png" --name body \\
       --out outputs/vroid/mcp-patch/uv
+
+Code de sortie : 0 ok, 3 entree inutilisable (--mask / --guide absent, taille incoherente).
 """
 
 import argparse
@@ -45,12 +47,23 @@ import sys
 import numpy as np
 from PIL import Image
 
+# Code de sortie « entree utilisateur / environnement » : chemin absent, taille incoherente.
+EXIT_INPUT = 3
+
+
+def fail(message):
+    """Erreur utilisateur : une ligne sur stderr, code EXIT_INPUT, pas de traceback."""
+    print(f"ERREUR: {message}", file=sys.stderr)
+    sys.exit(EXIT_INPUT)
+
 
 def alpha_of(path, size=None):
     """Alpha booleen d'un PNG ; on verifie la taille attendue si elle est connue."""
+    if not os.path.isfile(path):
+        fail(f"{path} introuvable (verifiez --mask / --guide)")
     img = Image.open(path).convert("RGBA")
     if size is not None and img.size != (size, size):
-        raise SystemExit(f"{path}: {img.size[0]}x{img.size[1]} px, attendu {size}x{size}")
+        fail(f"{path}: {img.size[0]}x{img.size[1]} px, attendu {size}x{size}")
     return np.array(img)[..., 3] > 0
 
 
@@ -58,11 +71,17 @@ def guide_lines(pattern, size):
     """Traits du guide VRoid (alpha>0), union si le glob en ramene plusieurs."""
     paths = sorted(glob.glob(pattern))
     if not paths:
-        raise SystemExit(f"aucun guide ne correspond a {pattern!r}")
+        fail(f"aucun guide ne correspond a {pattern!r} (--guide attend un PNG, glob accepte)")
     lines = np.zeros((size, size), dtype=bool)
     for path in paths:
         lines |= alpha_of(path, size)
     return lines, paths
+
+
+def final_mask(mask, lines):
+    """(a repeindre, trous) : ilots UNION tout ce qui n'est ni ilot ni trait du guide."""
+    gap = ~mask & ~lines
+    return mask | gap, gap
 
 
 def write_mask(mask, path):
@@ -90,14 +109,15 @@ def main(argv=None):
     ap.add_argument("--out", default=".", help="dossier de sortie")
     args = ap.parse_args(argv)
 
+    if not os.path.isfile(args.mask):
+        fail(f"{args.mask} introuvable (--mask attend un PNG alpha 255 = a repeindre)")
     mask = alpha_of(args.mask)
     size = args.size or mask.shape[0]
     if mask.shape != (size, size):
-        raise SystemExit(f"--size {size} incoherent avec {args.mask} ({mask.shape[0]} px)")
+        fail(f"--size {size} incoherent avec {args.mask} ({mask.shape[0]} px)")
     lines, guide_paths = guide_lines(args.guide, size)
 
-    gap = ~mask & ~lines
-    final = mask | gap
+    final, gap = final_mask(mask, lines)
     os.makedirs(args.out, exist_ok=True)
     path_mask = os.path.join(args.out, f"mask_{args.name}_final.png")
     path_diag = os.path.join(args.out, f"diag_{args.name}_final.png")

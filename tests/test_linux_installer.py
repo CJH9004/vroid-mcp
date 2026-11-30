@@ -140,6 +140,7 @@ class BepInExTests(unittest.TestCase):
             self.assertTrue((out / "BepInEx" / "core" / "x.dll").is_file())
 
 
+@unittest.skipUnless(os.name == "posix", "installeur Linux : chemins POSIX")
 class RegistrationEnvTests(unittest.TestCase):
     def test_env_args(self):
         args = il._env_args(Path("/prefix"), Path("/mcp"))

@@ -15,8 +15,8 @@ a une capture BASE. Deux importations, deux mesures :
   debordement      = |M moins S|            (doit etre 0 : le masque ne repeint rien hors peau)
 
 Chaque importation est suivie d'un /undo, donc le modele est rendu a son etat de depart.
-Code de sortie : 0 si les deux criteres passent, 1 sinon, 2 si le pont n'a pas la route
-`/mesh_uv` (version patch/skin-edit), 3 si l'environnement (modele, groupe) n'est pas pret.
+Code de sortie : 0 si les deux criteres passent, 1 sinon, 2 si le pont est injoignable ou s'il n'a pas
+la route `/mesh_uv` (version patch/skin-edit), 3 si l'environnement (--mask, modele, groupe) n'est pas pret.
 
 usage :
   python tools/probe_uv_mask.py --mask outputs/vroid/mcp-patch/uv/mask_body_final.png \\
@@ -37,6 +37,24 @@ from PIL import Image
 
 CAMERA = {"action": "custom", "px": 0, "py": 1.0, "pz": 2.6, "cx": 0, "cy": 1.15, "cz": 0}
 DIFF_THRESHOLD = 40          # ecart max par canal RGB entre BASE et capture teintee
+EXIT_BRIDGE = 2              # pont injoignable, ou version amont sans /mesh_uv
+EXIT_INPUT = 3               # --mask absent, modele/groupe pas pret
+BRIDGE_DOWN = "桥未响应，请确认 VRoid 与补丁版插件在运行"
+
+
+def bridge_down(url, exc):
+    """Une ligne lisible au lieu d'une URLError : code 2, pas de traceback."""
+    _utf8(sys.stderr)
+    print(f"ERREUR: {BRIDGE_DOWN} ({url}: {exc})", file=sys.stderr)
+    sys.exit(EXIT_BRIDGE)
+
+
+def _utf8(stream):
+    """Message chinois lisible meme sur une console Windows cp936 : forcer UTF-8."""
+    try:
+        stream.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError, OSError):
+        pass
 
 
 def post(url, route, payload=None, timeout=180):
@@ -52,11 +70,24 @@ def post(url, route, payload=None, timeout=180):
             return exc.code, json.loads(raw)
         except json.JSONDecodeError:
             return exc.code, raw
+    except (urllib.error.URLError, OSError) as exc:
+        bridge_down(url, exc)
 
 
 def get(url, route, timeout=30):
-    with urllib.request.urlopen(f"{url}/{route.lstrip('/')}", timeout=timeout) as r:
-        return json.loads(r.read().decode())
+    try:
+        with urllib.request.urlopen(f"{url}/{route.lstrip('/')}", timeout=timeout) as r:
+            return json.loads(r.read().decode())
+    except (urllib.error.URLError, OSError) as exc:
+        bridge_down(url, exc)
+
+
+def coverage(skin, masked):
+    """(ratio M/S, debordement M hors S, |S|, |M|) depuis les deux masques de pixels changes."""
+    total = int(np.count_nonzero(skin))
+    covered = int(np.count_nonzero(masked & skin))
+    return (covered / total if total else 0.0,
+            int(np.count_nonzero(masked & ~skin)), total, int(np.count_nonzero(masked)))
 
 
 def require_patch_bridge(url):
@@ -66,7 +97,7 @@ def require_patch_bridge(url):
         print(f"ERREUR: {url} ne connait pas /mesh_uv -> il faut le pont patch/skin-edit "
               f"(deploiement de VRoidMcpBridge de la branche patch/skin-edit), pas la version amont.",
               file=sys.stderr)
-        sys.exit(2)
+        sys.exit(EXIT_BRIDGE)
     return status, body
 
 
@@ -83,11 +114,11 @@ def resolve_skin(url, group):
         found = ", ".join(g["type"] for g in groups)
         print(f"ERREUR: groupe {group!r} -> {len(matches)} correspondance(s). Groupes : {found}",
               file=sys.stderr)
-        sys.exit(3)
+        sys.exit(EXIT_INPUT)
     status, layers = post(url, "layers", {"group": matches[0]})
     if not isinstance(layers, list) or not layers or not layers[0].get("images"):
         print(f"ERREUR: /layers {matches[0]} n'a pas d'image de peau : {layers}", file=sys.stderr)
-        sys.exit(3)
+        sys.exit(EXIT_INPUT)
     transferable = layers[0]["transferable"]
     image = layers[0]["images"][0]["image"]
     print(f"groupe {matches[0]}\n  transferable {transferable}\n  image        {image}")
@@ -113,19 +144,32 @@ def main(argv=None):
     ap.add_argument("--min-ratio", dest="min_ratio", type=float, default=0.99,
                     help="couverture M/S minimale")
     args = ap.parse_args(argv)
+    _utf8(sys.stdout)
+    _utf8(sys.stderr)
 
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
+    if not os.path.isfile(args.mask):
+        print(f"ERREUR: {args.mask} introuvable (--mask attend un PNG alpha 255 = a repeindre)",
+              file=sys.stderr)
+        return EXIT_INPUT
+    try:
+        mask = np.array(Image.open(args.mask).convert("RGBA"))[..., 3] > 0
+    except OSError as exc:
+        print(f"ERREUR: {args.mask} illisible : {exc}", file=sys.stderr)
+        return EXIT_INPUT
+    if not mask.any():
+        print(f"ERREUR: {args.mask} est vide (alpha 0 partout) : rien a prouver", file=sys.stderr)
+        return EXIT_INPUT
 
     state = get(args.url, "status")
     print(f"pont {state.get('plugin')}  modele {state.get('modelType')}  "
           f"ready {state.get('ready')}  dirty {state.get('dirty')}")
     if not state.get("ready") or not state.get("modelOpen"):
         print("ERREUR: aucun modele ouvert / pont pas pret (/open un modele d'abord)", file=sys.stderr)
-        return 3
+        return EXIT_INPUT
     require_patch_bridge(args.url)
 
-    mask = np.array(Image.open(args.mask).convert("RGBA"))[..., 3] > 0
     transferable, image = resolve_skin(args.url, args.group)
     magenta(np.ones_like(mask), f"{out}/probe_whole_magenta.png")
     magenta(mask, f"{out}/probe_mask_magenta.png")
@@ -136,7 +180,7 @@ def main(argv=None):
                             {"path": path, "width": args.width, "height": args.height, "clean": True})
         if status != 200:
             print(f"ERREUR: /screenshot {tag} -> {status} {body}", file=sys.stderr)
-            sys.exit(3)
+            sys.exit(EXIT_INPUT)
         return path
 
     def paint(path):
@@ -145,7 +189,7 @@ def main(argv=None):
                              "path": path, "as_new_layer": "true"})
         if status != 200 or not isinstance(body, dict) or not body.get("ok", True):
             print(f"ERREUR: /import_layer {path} -> {status} {body}", file=sys.stderr)
-            sys.exit(3)
+            sys.exit(EXIT_INPUT)
         time.sleep(4)
 
     post(args.url, "camera", CAMERA)
@@ -168,13 +212,10 @@ def main(argv=None):
     if not S.any():
         print("ERREUR: la texture pleine ne change aucun pixel -> mauvaise image/groupe/camera",
               file=sys.stderr)
-        return 3
-    covered = int(np.count_nonzero(M & S))
-    outside = int(np.count_nonzero(M & ~S))
-    ratio = covered / int(np.count_nonzero(S))
-
-    print(f"S (peau visible, texture pleine) = {int(S.sum())} px")
-    print(f"M (masque magenta)               = {int(M.sum())} px")
+        return EXIT_INPUT
+    ratio, outside, skin_px, mask_px = coverage(S, M)
+    print(f"S (peau visible, texture pleine) = {skin_px} px")
+    print(f"M (masque magenta)               = {mask_px} px")
     print(f"couverture M/S                   = {ratio:.4f}   (seuil {args.min_ratio})")
     print(f"debordement (M hors S)           = {outside} px   (seuil 0)")
 

@@ -15,7 +15,12 @@ sys.path.insert(0, os.path.join(ROOT, "mcp_server"))
 import proton_paths  # noqa: E402
 import vroid_mcp  # noqa: E402
 
+# La traduction Proton ne concerne que Linux (Steam Deck / Wine) : sur Windows les chemins sont
+# deja natifs et proton_paths ne traduit rien, ces cas n'ont donc pas de sens. La CI est ubuntu.
+POSIX_ONLY = unittest.skipUnless(os.name == "posix", "traduction Proton : Linux uniquement")
 
+
+@POSIX_ONLY
 class ProtonPathTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -127,6 +132,7 @@ class PrefixDiscoveryTests(unittest.TestCase):
             self.assertIsNone(proton_paths.discover_prefix("1486350", roots=[tmp]))
 
 
+@POSIX_ONLY
 class BridgeTranslationTests(unittest.TestCase):
     class Response:
         def __init__(self, payload):
