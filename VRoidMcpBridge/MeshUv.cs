@@ -56,8 +56,12 @@ public static class MeshUv
     /// de peau, dans outDir : uv_&lt;kind&gt;_&lt;n&gt;.uv.f32 + .tri.u32 (rastérises par
     /// tools/uv_from_vrm.py --mesh-uv). Renvoie aussi l'inventaire complet des renderers pour diagnostic.
     /// </summary>
-    public static object Dump(string groupId, string transferableId, string imageId, string element, string outDir)
+    public static object Dump(string groupId, string transferableId, string imageId, string element, string outDir,
+                              string material = null)
     {
+        // "*" = tous les sous-maillages : sert a chercher quelles parties du maillage portent les ilots
+        // UV que le filtre par texture de peau laisse hors du masque.
+        var allMaterials = material == "*";
         if (string.IsNullOrEmpty(groupId)) throw new ArgumentException("missing parameter: group");
         var c = Ctx();
         if (c.ActiveModel.TransferableGroups == null || !c.ActiveModel.TransferableGroups.ContainsKey(groupId))
@@ -100,8 +104,9 @@ public static class MeshUv
 
         outDir = Path.GetFullPath(outDir ?? Path.Combine(Path.GetTempPath(), "vroid_mesh_uv"));
         Directory.CreateDirectory(outDir);
-        foreach (var old in Directory.GetFiles(outDir, $"uv_{kind}_*.uv.f32")) File.Delete(old);
-        foreach (var old in Directory.GetFiles(outDir, $"uv_{kind}_*.tri.u32")) File.Delete(old);
+        var stem = allMaterials ? kind + "_all" : kind;
+        foreach (var old in Directory.GetFiles(outDir, $"uv_{stem}_*.uv.f32")) File.Delete(old);
+        foreach (var old in Directory.GetFiles(outDir, $"uv_{stem}_*.tri.u32")) File.Delete(old);
 
         var dumps = new List<object>();
         var inventory = new List<object>();
@@ -123,15 +128,19 @@ public static class MeshUv
             {
                 var mat = s < materials.Length ? materials[s] : null;
                 var matName = Clean(mat != null ? mat.name : null);
-                var matches = prefix != null
-                    ? matName.StartsWith(prefix, StringComparison.Ordinal)
-                    : matName.EndsWith("_SKIN", StringComparison.Ordinal)
-                      && matName.IndexOf(kind == "face" ? "Face_00_SKIN" : "Body_00_SKIN", StringComparison.Ordinal) >= 0;
+                var matches = allMaterials
+                    ? true
+                    : !string.IsNullOrEmpty(material)
+                        ? matName.IndexOf(material, StringComparison.OrdinalIgnoreCase) >= 0
+                        : prefix != null
+                            ? matName.StartsWith(prefix, StringComparison.Ordinal)
+                            : matName.EndsWith("_SKIN", StringComparison.Ordinal)
+                              && matName.IndexOf(kind == "face" ? "Face_00_SKIN" : "Body_00_SKIN", StringComparison.Ordinal) >= 0;
                 subs.Add(new { submesh = s, material = matName, matches });
                 if (!matches || uv == null || uv.Length == 0) continue;
                 var indices = mesh.GetIndices(s);
                 if (indices == null || indices.Length < 3) continue;
-                var path = System.IO.Path.Combine(outDir, $"uv_{kind}_{index}");
+                var path = System.IO.Path.Combine(outDir, $"uv_{stem}_{index}");
                 WriteObj(path + ".uv.f32", uv);
                 WriteInts(path + ".tri.u32", indices);
                 dumps.Add(new { kind, file = index, renderer = PathOf(renderer.transform), material = matName,

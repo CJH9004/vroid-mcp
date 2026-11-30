@@ -130,9 +130,12 @@ EN_TOOL_DESCRIPTIONS = {
                              "apply_color=false converts the base image and keeps the colors live. image forces the "
                              "Image element (BodySkin has both MainImage and NormalMapImage; keys come from "
                              "vroid_list_image_sources). Undone by one vroid_undo.",
-    "vroid_get_uv_guide": "Write VRoid's UV guide (the template its texture editor shows) to PNG for a group: "
-                          "2048² for BodySkin, 1024² for FaceSkin. The PNG is RGBA: alpha 255 inside the UV "
-                          "islands, 0 outside (internal wireframe is alpha 0) — usable as an inpainting mask.",
+    "vroid_get_uv_guide": "Write VRoid's UV guide to PNG for a group: 2048² for BodySkin, 1024² for FaceSkin. "
+                          "It is the template's STRUCTURE drawing: alpha 255 only on the mesh lines (~25% of the "
+                          "pixels), 0 everywhere else, islands included — NOT an island mask. For masking/inpainting "
+                          "use mask_body_2048.png / mask_face_1024.png (rendered by tools/uv_from_vrm.py from the "
+                          "live mesh UVs: /mesh_uv then --mesh-uv). The guide is a reference to check a mask "
+                          "(share of its lines the mask contains).",
     "vroid_measure": "Measure the current model height in cm (same as VRoid's size label) and its bounds.",
     "vroid_set_body_size": "Set the height (cm) directly through the gender silhouette slider (FigureHeight/"
                            "FigureSlender, proportions preserved), and optionally weight (kg), converted to waist width "

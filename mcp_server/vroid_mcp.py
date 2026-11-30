@@ -642,9 +642,12 @@ TOOLS = [
     },
     {
         "name": "vroid_get_uv_guide",
-        "description": "Enregistre le guide UV de VRoid (le gabarit affiché dans son éditeur de texture) en PNG pour "
-                       "un groupe : 2048² pour BodySkin, 1024² pour FaceSkin. Le PNG est RGBA : alpha 255 dans les "
-                       "îlots UV, 0 dehors (le maillage interne est en alpha 0) — utilisable comme masque d'inpainting.",
+        "description": "Enregistre le guide UV de VRoid en PNG pour un groupe : 2048² pour BodySkin, 1024² pour FaceSkin. "
+                       "C'est le DESSIN DE STRUCTURE du gabarit : alpha 255 uniquement sur les traits du maillage "
+                       "(≈25 % des pixels), 0 partout ailleurs, îlots compris — ce n'est PAS un masque d'îlots. "
+                       "Pour masquer/inpainter, prendre mask_body_2048.png / mask_face_1024.png (rendus par "
+                       "tools/uv_from_vrm.py depuis les UV du maillage vivant : /mesh_uv puis --mesh-uv). "
+                       "Le guide sert de repère pour vérifier un masque (part des traits qu'il contient).",
         "inputSchema": {"type": "object", "properties": {
             "group": _str("id du groupe (BodySkin, FaceSkin…)"),
             "path": _str("dossier de sortie (défaut %TEMP%/vroid_uv_guide)"),

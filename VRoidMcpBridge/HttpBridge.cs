@@ -170,7 +170,7 @@ public class HttpBridge
                         "/uv_guide" => await MainThread.Run(() => UvGuide.Get(Q("group"), Q("transferable"), Q("image_id"), Q("element"), Q("path"), B("merge") ?? true)),
                         "/mesh_scan" => await MainThread.Run(() => MeshScan.Scan(Q("group"), Q("transferable"), Q("image_id"), Q("element"))),
                         "/renderer" => await MainThread.Run(() => MeshUv.RendererToggle(Q("path"), B("enabled"))),
-                        "/mesh_uv" => await MainThread.Run(() => MeshUv.Dump(Q("group"), Q("transferable"), Q("image_id"), Q("element"), Q("path"))),
+                        "/mesh_uv" => await MainThread.Run(() => MeshUv.Dump(Q("group"), Q("transferable"), Q("image_id"), Q("element"), Q("path"), Q("material"))),
                         "/measure" => await MainThread.Run(BodySize.Measure),
                         "/camera" => await MainThread.Run(() => CameraView.Run(Q("action"), F, Q("mode"))),
                         "/face_blendshapes" => await MainThread.Run(() => FacePreview.List(Q("filter"))),
