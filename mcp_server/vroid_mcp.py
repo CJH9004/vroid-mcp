@@ -419,7 +419,8 @@ TOOLS = [
         "name": "vroid_list_layers",
         "description": "Liste les textures éditables d'un groupe (ex. jupe = Bottoms) : éléments (transferable), images et calques "
                        "(node, nom, opacité, visibilité, mode de fusion). Les vêtements n'ont pas de curseurs de couleur : "
-                       "leur couleur se change par leurs calques de texture.",
+                       "leur couleur se change par leurs calques de texture. La peau (BodySkin, FaceSkin) et les motifs "
+                       "ont des images embarquées : lancer d'abord vroid_begin_skin_edit, sinon la liste est vide.",
         "inputSchema": {"type": "object", "properties": {"group": _str("id du groupe")}, "required": ["group"]},
     },
     {
@@ -610,6 +611,29 @@ TOOLS = [
         "description": "Passe un vêtement preset en édition de texture (comme le bouton Éditer de VRoid) : "
                        "ses calques deviennent accessibles à vroid_list_layers / vroid_recolor_layer. Annulable.",
         "inputSchema": {"type": "object", "properties": {"group": _str("id du groupe du vêtement")}, "required": ["group"]},
+    },
+    {
+        "name": "vroid_list_image_sources",
+        "description": "Diagnostic : éléments du groupe côté VRoid (clé et type Image/Bool/Color/Float), valeurs "
+                       "courantes, et images réellement présentes sur chaque élément (y compris embarquées, invisibles "
+                       "pour vroid_list_layers). Sert à savoir si un groupe a une texture à rendre éditable.",
+        "inputSchema": {"type": "object", "properties": {"group": _str("id du groupe")}, "required": ["group"]},
+    },
+    {
+        "name": "vroid_begin_skin_edit",
+        "description": "Rend la texture de peau d'un groupe éditable en calques (comme le bouton Éditer de VRoid), "
+                       "pour BodySkin / FaceSkin : ensuite vroid_list_layers / vroid_export_layer / vroid_import_layer "
+                       "travaillent sur l'UV de la peau. Les images embarquées de la peau n'apparaissent pas avant cet "
+                       "appel. apply_color=true (défaut) cuit les couleurs de peau actuelles dans l'image et désactive "
+                       "leur application (changer une couleur ensuite ne change plus le rendu) ; apply_color=false "
+                       "convertit l'image de base en gardant les couleurs actives. Annulable d'un seul vroid_undo.",
+        "inputSchema": {"type": "object", "properties": {
+            "group": _str("id du groupe (BodySkin, FaceSkin…)"),
+            "kind": {"type": "string", "enum": ["skin", "texture"],
+                     "description": "skin = trois couleurs + drapeau (défaut) ; texture = texture simple"},
+            "apply_color": {"type": "boolean", "description": "cuire les couleurs dans l'image (défaut true)"},
+            "layer": _str("nom du calque créé (défaut Skin)")},
+            "required": ["group"]},
     },
     {
         "name": "vroid_measure",
@@ -1749,6 +1773,14 @@ def run_tool(name, args):
         return call_bridge("/clothing_colors", query={"group": args["group"]})
     if name == "vroid_begin_clothing_edit":
         return call_bridge("/begin_clothing_edit", body={"group": args["group"]})
+    if name == "vroid_list_image_sources":
+        return call_bridge("/images", query={"group": args["group"]})
+    if name == "vroid_begin_skin_edit":
+        body = {"group": args["group"], "kind": args.get("kind", "skin"),
+                "apply_color": "true" if args.get("apply_color", True) else "false"}
+        if args.get("layer"):
+            body["layer"] = args["layer"]
+        return call_bridge("/begin_skin_edit", body=body, timeout=180)
     if name == "vroid_list_presets":
         q = {k: v for k, v in args.items() if k in ("filter", "limit")}
         if args.get("include_locked"):

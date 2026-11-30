@@ -70,7 +70,8 @@ EN_TOOL_DESCRIPTIONS = {
                       "a warning is returned.",
     "vroid_list_layers": "List the editable textures of a group (e.g. skirt = Bottoms): items (transferable), images "
                          "and layers (node, name, opacity, visibility, blend mode). Clothes have no color sliders: "
-                         "their color is changed through their texture layers.",
+                         "their color is changed through their texture layers. Skin (BodySkin, FaceSkin) and paint "
+                         "overlays hold embedded images: call vroid_begin_skin_edit first, otherwise the list is empty.",
     "vroid_recolor_layer": "Recolor a texture layer in place, preserving transparency; undoable. mode 'multiply': light "
                            "fabric -> target color while keeping shadows and folds. mode 'colorize': keeps luminance, "
                            "forces the hue (for already colored fabric).",
@@ -117,6 +118,17 @@ EN_TOOL_DESCRIPTIONS = {
                              "vroid_set_color.",
     "vroid_begin_clothing_edit": "Switch a preset clothing item to texture editing (like VRoid's Edit button): its "
                                  "layers become available to vroid_list_layers / vroid_recolor_layer. Undoable.",
+    "vroid_list_image_sources": "Diagnostic: the group's VRoid-side elements (key and Image/Bool/Color/Float type), "
+                                "current values, and the images actually present on each item (embedded ones "
+                                "included, invisible to vroid_list_layers). Tells whether a group has a texture that "
+                                "can be made editable.",
+    "vroid_begin_skin_edit": "Make a group's skin texture editable as layers (like VRoid's Edit button), for "
+                             "BodySkin / FaceSkin: vroid_list_layers / vroid_export_layer / vroid_import_layer then "
+                             "work on the skin UV. A skin's embedded images do not show up before this call. "
+                             "apply_color=true (default) bakes the current skin colors into the image and disables "
+                             "their application (changing a color afterwards no longer changes the render); "
+                             "apply_color=false converts the base image and keeps the colors live. Undone by one "
+                             "vroid_undo.",
     "vroid_measure": "Measure the current model height in cm (same as VRoid's size label) and its bounds.",
     "vroid_set_body_size": "Set the height (cm) directly through the gender silhouette slider (FigureHeight/"
                            "FigureSlender, proportions preserved), and optionally weight (kg), converted to waist width "
