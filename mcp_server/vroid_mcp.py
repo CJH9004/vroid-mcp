@@ -626,13 +626,30 @@ TOOLS = [
                        "travaillent sur l'UV de la peau. Les images embarquées de la peau n'apparaissent pas avant cet "
                        "appel. apply_color=true (défaut) cuit les couleurs de peau actuelles dans l'image et désactive "
                        "leur application (changer une couleur ensuite ne change plus le rendu) ; apply_color=false "
-                       "convertit l'image de base en gardant les couleurs actives. Annulable d'un seul vroid_undo.",
+                       "convertit l'image de base en gardant les couleurs actives. image force l'élément Image visé "
+                       "(BodySkin a MainImage et NormalMapImage : les clés se lisent avec vroid_list_image_sources). "
+                       "Annulable d'un seul vroid_undo.",
+        "inputSchema": {"type": "object", "properties": {
+            "group": _str("id du groupe (BodySkin, FaceSkin, Iris…)"),
+            "kind": {"type": "string", "enum": ["skin", "texture", "iris", "colorable"],
+                     "description": "skin = trois couleurs + drapeau (défaut) ; texture = texture simple ; "
+                                    "iris = Left/RightOverlayColor + drapeau ; colorable = OverlayColor + drapeau"},
+            "apply_color": {"type": "boolean", "description": "cuire les couleurs dans l'image (défaut true)"},
+            "layer": _str("nom du calque créé (défaut Skin/Iris/Overlay/Layer selon kind)"),
+            "image": _str("clé d'élément Image à rendre éditable, à prendre dans vroid_list_image_sources "
+                          "(défaut : premier Image du groupe)")},
+            "required": ["group"]},
+    },
+    {
+        "name": "vroid_get_uv_guide",
+        "description": "Enregistre le guide UV de VRoid (le gabarit affiché dans son éditeur de texture) en PNG pour "
+                       "un groupe : 2048² pour BodySkin, 1024² pour FaceSkin. Le PNG est RGBA : alpha 255 dans les "
+                       "îlots UV, 0 dehors (le maillage interne est en alpha 0) — utilisable comme masque d'inpainting.",
         "inputSchema": {"type": "object", "properties": {
             "group": _str("id du groupe (BodySkin, FaceSkin…)"),
-            "kind": {"type": "string", "enum": ["skin", "texture"],
-                     "description": "skin = trois couleurs + drapeau (défaut) ; texture = texture simple"},
-            "apply_color": {"type": "boolean", "description": "cuire les couleurs dans l'image (défaut true)"},
-            "layer": _str("nom du calque créé (défaut Skin)")},
+            "path": _str("dossier de sortie (défaut %TEMP%/vroid_uv_guide)"),
+            "image_id": _str("imageId précis (facultatif, voir vroid_list_image_sources)"),
+            "element": _str("clé d'élément Image (défaut MainImage)")},
             "required": ["group"]},
     },
     {
@@ -1778,9 +1795,16 @@ def run_tool(name, args):
     if name == "vroid_begin_skin_edit":
         body = {"group": args["group"], "kind": args.get("kind", "skin"),
                 "apply_color": "true" if args.get("apply_color", True) else "false"}
-        if args.get("layer"):
-            body["layer"] = args["layer"]
+        for key in ("layer", "image"):
+            if args.get(key):
+                body[key] = args[key]
         return call_bridge("/begin_skin_edit", body=body, timeout=180)
+    if name == "vroid_get_uv_guide":
+        body = {"group": args["group"]}
+        for key in ("path", "image_id", "element"):
+            if args.get(key):
+                body[key] = args[key]
+        return call_bridge("/uv_guide", body=body, timeout=180)
     if name == "vroid_list_presets":
         q = {k: v for k, v in args.items() if k in ("filter", "limit")}
         if args.get("include_locked"):

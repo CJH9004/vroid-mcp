@@ -24,6 +24,8 @@ namespace VRoidMcpBridge;
 /// POST /set_blendshape {group, key, value}
 /// POST /set_bone       {group, key, value}
 /// POST /set_color      {group, key, r, g, b, a?}
+/// POST /begin_skin_edit {group, kind?, apply_color?, layer?, image?}
+/// POST /uv_guide        {group, path?}
 /// POST /undo, /redo
 /// POST /screenshot     {path?}
 /// </summary>
@@ -164,7 +166,8 @@ public class HttpBridge
                         "/clothing_colors" => await MainThread.Run(() => AdvancedEdit.ClothingColors(Q("group"))),
                         "/begin_clothing_edit" => await MainThread.Run(() => AdvancedEdit.BeginClothingEdit(Q("group"))),
                         "/images" => await MainThread.Run(() => SkinEdit.Images(Q("group"))),
-                        "/begin_skin_edit" => await MainThread.Run(() => SkinEdit.Begin(Q("group"), Q("kind"), B("apply_color"), Q("layer"))),
+                        "/begin_skin_edit" => await MainThread.Run(() => SkinEdit.Begin(Q("group"), Q("kind"), B("apply_color"), Q("layer"), Q("image"))),
+                        "/uv_guide" => await MainThread.Run(() => UvGuide.Get(Q("group"), Q("transferable"), Q("image_id"), Q("element"), Q("path"), B("merge") ?? true)),
                         "/measure" => await MainThread.Run(BodySize.Measure),
                         "/camera" => await MainThread.Run(() => CameraView.Run(Q("action"), F, Q("mode"))),
                         "/face_blendshapes" => await MainThread.Run(() => FacePreview.List(Q("filter"))),

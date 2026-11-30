@@ -66,6 +66,22 @@ public static class SkinEdit
         catch (Exception e) { return $"error: {e.GetType().Name}: {e.Message}"; }
     }
 
+    /// <summary>Valeur courante d'un élément Float (même chemin que BoolValue : non exposé par /params).</summary>
+    static object FloatValue(Context c, TransferableGroupEditableElement el)
+    {
+        try
+        {
+            var transferables = c.ActiveModel.Transferables;
+            if (transferables == null || el?.TransferableId == null) return null;
+            if (!transferables.ContainsKey(el.TransferableId)) return null;
+            var floats = transferables[el.TransferableId]?.Collection?.Common?.Floats;
+            var floatId = el.FloatElement?.FloatId;
+            if (floats == null || string.IsNullOrEmpty(floatId) || !floats.ContainsKey(floatId)) return null;
+            return floats[floatId]?.Value;
+        }
+        catch (Exception e) { return $"error: {e.GetType().Name}: {e.Message}"; }
+    }
+
     /// <summary>Ce que contient réellement le groupe côté VRoid : éléments éditables + images des éléments.</summary>
     static List<object> CollectionImages(Context c, string transferableId)
     {
@@ -109,7 +125,7 @@ public static class SkinEdit
                     detail = new { value = ColorValue(c, groupId, kv.Key) };
                     break;
                 case "Float":
-                    detail = new { floatId = el.FloatElement?.FloatId };
+                    detail = new { floatId = el.FloatElement?.FloatId, value = FloatValue(c, el) };
                     break;
             }
             elements.Add(new { key = kv.Key, type, transferableId = el.TransferableId, detail });
@@ -130,27 +146,39 @@ public static class SkinEdit
 
     /// <summary>
     /// Rend la texture du groupe éditable (calques), comme le bouton Éditer de VRoid. Annulable.
-    /// kind : skin (BodySkin/FaceSkin : trois couleurs + drapeau) ou texture (texture simple).
+    /// kind : skin (trois couleurs + drapeau), texture (texture simple), iris (deux couleurs + drapeau),
+    /// colorable (une couleur + drapeau). imageKey force l'élément Image visé (groupe à plusieurs images :
+    /// BodySkin a MainImage et NormalMapImage).
     /// </summary>
-    public static object Begin(string groupId, string kind, bool? applyColor, string layerName)
+    public static object Begin(string groupId, string kind, bool? applyColor, string layerName, string imageOverride = null)
     {
         var c = Ctx();
         var g = Group(c, groupId);
         kind = string.IsNullOrEmpty(kind) ? "skin" : kind.ToLowerInvariant();
-        layerName = string.IsNullOrEmpty(layerName) ? (kind == "skin" ? "Skin" : "Layer") : layerName;
+        layerName = string.IsNullOrEmpty(layerName) ? DefaultLayerName(kind) : layerName;
         var apply = applyColor ?? true;
 
         // 1) Clés prises dans les éléments éditables du groupe : jamais de nom Level1BodySkin_* en dur.
         string imageKey = null;
+        var imageKeys = new List<string>();
         var boolKeys = new List<string>();
         var colorKeys = new List<string>();
         foreach (var kv in Elements(g))
             switch (ElementType(kv.Value))
             {
-                case "Image": imageKey ??= kv.Key; break;
+                case "Image": imageKeys.Add(kv.Key); break;
                 case "Bool": boolKeys.Add(kv.Key); break;
                 case "Color": colorKeys.Add(kv.Key); break;
             }
+        if (imageOverride != null)
+        {
+            if (!imageKeys.Contains(imageOverride))
+                throw new ArgumentException(
+                    $"image {imageOverride} is not an image element of {groupId} " +
+                    $"(images: {string.Join(", ", imageKeys)})");
+            imageKey = imageOverride;
+        }
+        else imageKey = imageKeys.Count > 0 ? imageKeys[0] : null;
         if (imageKey == null)
             throw new InvalidOperationException(
                 $"group {groupId} has no image element (keys: {string.Join(", ", KeysOf(g))})");
@@ -181,7 +209,39 @@ public static class SkinEdit
             var key = new BeginAdvancedEditCommand.SimpleTextureKey(new ImagePath(imageKey).Cast<IImagePath>());
             editables.Add(key.Cast<BeginAdvancedEditCommand.IMakeImageEditable>());
         }
-        else throw new ArgumentException($"unknown kind: {kind} (skin|texture)");
+        else if (kind == "iris")
+        {
+            var left = PickKey(colorKeys, "LeftOverlayColor");
+            var right = PickKey(colorKeys, "RightOverlayColor");
+            var flag = PickKey(boolKeys, "OverlayColorDisableFlag");
+            if (left == null || right == null || flag == null)
+                throw new InvalidOperationException(
+                    $"group {groupId} is missing iris keys (image={imageKey}, left={left}, right={right}, " +
+                    $"flag={flag}; colors: {string.Join(", ", colorKeys)}, bools: {string.Join(", ", boolKeys)})");
+            var key = new BeginAdvancedEditCommand.IrisTextureKey(
+                new ImagePath(imageKey).Cast<IImagePath>(),
+                new ColorPath(left).Cast<IColorPath>(),
+                new ColorPath(right).Cast<IColorPath>(),
+                new BoolPath(flag).Cast<IBoolPath>(),
+                apply);
+            editables.Add(key.Cast<BeginAdvancedEditCommand.IMakeImageEditable>());
+        }
+        else if (kind == "colorable")
+        {
+            var overlay = PickKey(colorKeys, "OverlayColor");
+            var flag = PickKey(boolKeys, "OverlayColorDisableFlag");
+            if (overlay == null || flag == null)
+                throw new InvalidOperationException(
+                    $"group {groupId} is missing colorable keys (image={imageKey}, overlay={overlay}, " +
+                    $"flag={flag}; colors: {string.Join(", ", colorKeys)}, bools: {string.Join(", ", boolKeys)})");
+            var key = new BeginAdvancedEditCommand.ColorableTextureKey(
+                new ImagePath(imageKey).Cast<IImagePath>(),
+                new ColorPath(overlay).Cast<IColorPath>(),
+                new BoolPath(flag).Cast<IBoolPath>(),
+                apply);
+            editables.Add(key.Cast<BeginAdvancedEditCommand.IMakeImageEditable>());
+        }
+        else throw new ArgumentException($"unknown kind: {kind} (skin|texture|iris|colorable)");
 
         // 2) Un OverlayInput par transferable du groupe (comme BeginClothingAdvancedEditCommand).
         var ids = new List<string>();
@@ -199,19 +259,31 @@ public static class SkinEdit
         c.ExecuteSyncCommand(cmd.Cast<ISyncCommand<Context.HistoryManagerContext, Model>>());
 
         return new { ok = true, group = groupId, kind, applyColor = apply, layer = layerName,
-                     transferables = ids.Count, imageKey, colorKeys, boolKeys };
+                     transferables = ids.Count, imageKey, imageKeys, colorKeys, boolKeys };
     }
+
+    static string DefaultLayerName(string kind) => kind switch
+    {
+        "skin" => "Skin",
+        "iris" => "Iris",
+        "colorable" => "Overlay",
+        _ => "Layer",
+    };
 
     static IEnumerable<string> KeysOf(TransferableGroup g)
     {
         foreach (var kv in Elements(g)) yield return $"{kv.Key}:{ElementType(kv.Value)}";
     }
 
+    /// <summary>
+    /// Clé la plus courte se terminant par <c>_suffix</c>. L'underscore compte : sans lui,
+    /// « OverlayColor » attraperait LeftOverlayColor / RightOverlayColor du groupe Iris.
+    /// </summary>
     static string PickKey(List<string> keys, string suffix)
     {
         string best = null;
         foreach (var k in keys)
-            if (k.EndsWith(suffix, StringComparison.Ordinal) && (best == null || k.Length < best.Length))
+            if (k.EndsWith("_" + suffix, StringComparison.Ordinal) && (best == null || k.Length < best.Length))
                 best = k;
         return best;
     }
